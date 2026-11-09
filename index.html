@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Clutch Line CS2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Clutch Line: a dark tactical HUD. One deliberate dark world (no light theme):
+   CT blue and T amber are the two sides of every matchup, green/red only for wins, losses and gains. */
+:root {
+  color-scheme: dark;
+  --bg: #070a0f;
+  --bg-2: #0b1017;
+  --panel: #0f151e;
+  --panel-2: #131b27;
+  --line: #1c2533;
+  --line-2: #29364a;
+  --ink: #e9eef5;
+  --ink-2: #c3ccd9;
+  --muted: #8592a6;
+  --dim: #556175;
+  --ct: #5ea2ff;
+  --ct-deep: #2563c9;
+  --ct-glow: rgba(94, 162, 255, .28);
+  --t: #ffb02e;
+  --t-deep: #c77a0a;
+  --t-glow: rgba(255, 176, 46, .24);
+  --good: #3fdc8a;
+  --bad: #ff5f5f;
+  --live: #ff4d5e;
+  --gold: #f4d27a;
+  --display: "Chakra Petch", "Bahnschrift", "Arial Narrow", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; min-height: 100vh; position: relative; overflow-x: hidden; }
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(900px 520px at 8% -10%, rgba(94, 162, 255, .16), transparent 60%),
+    radial-gradient(800px 480px at 100% 0%, rgba(255, 176, 46, .10), transparent 60%),
+    linear-gradient(var(--bg), var(--bg)); }
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+  background-image: linear-gradient(rgba(120, 150, 190, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(120, 150, 190, .06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 70%); mask-image: linear-gradient(to bottom, #000, transparent 70%); }
+.wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding-block: 22px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: .02em; }
+h2 { font-size: 1.6rem; line-height: 1.1; text-transform: uppercase; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+a { color: var(--ct); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--ct); outline-offset: 2px; border-radius: 4px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.label { font-family: var(--mono); font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.note { color: var(--muted); font-size: .86rem; margin: 0; max-width: 68ch; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+
+/* HUD frame: corner brackets on panels */
+.hud { position: relative; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 10px; }
+.hud::before, .hud::after { content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; border-color: var(--line-2); border-style: solid; }
+.hud::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-top-left-radius: 10px; }
+.hud::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; border-bottom-right-radius: 10px; }
+
+/* Top bar */
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+.brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.brand svg { flex: none; filter: drop-shadow(0 0 10px var(--ct-glow)); }
+.brand h1 { font-size: clamp(1.9rem, 4.6vw, 2.7rem); line-height: .95; text-transform: uppercase; letter-spacing: .04em; }
+.brand h1 span { color: var(--t); }
+.brand .label { margin-top: 4px; display: block; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: rgba(15, 21, 30, .8);
+  font-family: var(--mono); font-size: .74rem; color: var(--ink-2); white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 0 rgba(63, 220, 138, .6); animation: ping 2s infinite; }
+.dot.warn { background: var(--t); animation: none; box-shadow: 0 0 8px var(--t-glow); }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(63, 220, 138, .55); } 70% { box-shadow: 0 0 0 8px rgba(63, 220, 138, 0); } 100% { box-shadow: 0 0 0 0 rgba(63, 220, 138, 0); } }
+
+/* Hero: featured match + HUD stats */
+.hero { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; }
+.feat { padding: 22px 24px; display: grid; gap: 18px; overflow: hidden; }
+.feat::marker { content: none; }
+.feat .glow { position: absolute; inset: 0; pointer-events: none; border-radius: 10px;
+  background: radial-gradient(420px 220px at 0% 50%, var(--ct-glow), transparent 70%), radial-gradient(420px 220px at 100% 50%, var(--t-glow), transparent 70%); opacity: .55; }
+.feat > * { position: relative; }
+.f-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.f-top .ev { color: var(--ink-2); font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-match { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; }
+.f-team { display: grid; gap: 4px; min-width: 0; }
+.f-team.b { text-align: right; }
+.f-team .nm { font-family: var(--display); font-weight: 700; font-size: clamp(1.3rem, 2.8vw, 2.2rem); line-height: 1.05; text-transform: uppercase; overflow-wrap: break-word; }
+.f-team.a .nm { color: var(--ct); text-shadow: 0 0 24px var(--ct-glow); }
+.f-team.b .nm { color: var(--t); text-shadow: 0 0 24px var(--t-glow); }
+.f-team .meta { font-family: var(--mono); font-size: .76rem; color: var(--muted); }
+.f-mid { display: grid; justify-items: center; gap: 8px; }
+.f-pcts { display: flex; align-items: baseline; gap: 10px; font-family: var(--display); font-weight: 700; font-size: clamp(2.4rem, 6vw, 3.6rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.f-pcts .a { color: var(--ct); } .f-pcts .b { color: var(--t); }
+.f-pcts small { font-size: .45em; opacity: .7; }
+.f-pcts .vs { font-family: var(--mono); font-size: .8rem; color: var(--dim); letter-spacing: .2em; }
+.f-cd { font-family: var(--mono); font-size: .8rem; color: var(--ink-2); padding: 3px 10px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg-2); }
+.splitbar { display: flex; height: 10px; border-radius: 3px; overflow: hidden; gap: 2px; background: var(--bg-2); }
+.splitbar i { display: block; height: 100%; }
+.splitbar i.a { background: linear-gradient(90deg, var(--ct-deep), var(--ct)); box-shadow: 0 0 14px var(--ct-glow); }
+.splitbar i.b { background: linear-gradient(90deg, var(--t), var(--t-deep)); box-shadow: 0 0 14px var(--t-glow); }
+.f-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; font-size: .84rem; color: var(--muted); }
+.f-foot b { color: var(--ink); font-family: var(--mono); font-weight: 500; }
+
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tile { padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.tile .big { font-family: var(--display); font-size: 1.9rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile .sub { color: var(--muted); font-size: .78rem; line-height: 1.4; }
+.ring { display: flex; align-items: center; gap: 12px; }
+.meter { height: 6px; border-radius: 3px; background: var(--bg-2); overflow: hidden; }
+.meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--ct-deep), var(--ct)); box-shadow: 0 0 10px var(--ct-glow); }
+
+/* Section heads */
+.sec { display: grid; gap: 16px; min-width: 0; }
+.sechead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 20px; }
+.sechead .t { display: grid; gap: 6px; }
+.sechead h2::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; background: var(--t); transform: rotate(45deg) translateY(-3px); box-shadow: 0 0 10px var(--t-glow); }
+
+/* Filters */
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters button { font: inherit; font-family: var(--mono); font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 11px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; }
+.filters button:hover { color: var(--ink); border-color: var(--dim); }
+.filters button[aria-pressed="true"] { color: var(--bg); background: var(--ct); border-color: var(--ct); box-shadow: 0 0 16px var(--ct-glow); }
+.filters button span { opacity: .7; }
+
+/* Match cards */
+.day { display: grid; gap: 10px; }
+.dayhead { display: flex; align-items: center; gap: 12px; }
+.dayhead::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line-2), transparent); }
+.dayhead b { font-family: var(--display); font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.card { padding: 14px 16px 12px; display: grid; gap: 10px; transition: border-color .15s, transform .15s; }
+.card:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.c-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.c-top .time { font-family: var(--mono); font-weight: 700; font-size: .92rem; }
+.cd { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+.cd.live { color: var(--live); font-weight: 700; letter-spacing: .1em; }
+.cd.live::before { content: "● "; animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.c-top .sp { flex: 1; }
+.tag { font-family: var(--mono); font-size: .66rem; letter-spacing: .08em; padding: 2px 6px; border-radius: 3px; border: 1px solid var(--line-2); color: var(--ink-2); text-transform: uppercase; }
+.tag.lan { color: var(--good); border-color: rgba(63, 220, 138, .4); }
+.tier { font-family: var(--display); font-weight: 700; font-size: .78rem; width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 4px; background: var(--bg-2); border: 1px solid var(--line-2); color: var(--muted); }
+.tier.S { color: var(--bg); background: var(--gold); border-color: var(--gold); box-shadow: 0 0 12px rgba(244, 210, 122, .35); }
+.tier.A { color: var(--ct); border-color: var(--ct); }
+.tier.B { color: var(--ink-2); }
+.c-ev { font-size: .8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -4px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.row .nm { font-weight: 600; font-size: 1.02rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.row .meta { font-family: var(--mono); font-size: .72rem; color: var(--dim); }
+.row .pc { font-family: var(--display); font-weight: 700; font-size: 1.55rem; line-height: 1; font-variant-numeric: tabular-nums; opacity: .7; }
+.row.a .pc { color: var(--ct); } .row.b .pc { color: var(--t); }
+.row.fav .nm { color: var(--ink); }
+.row.fav .pc { opacity: 1; }
+.row.a.fav .pc { text-shadow: 0 0 18px var(--ct-glow); } .row.b.fav .pc { text-shadow: 0 0 18px var(--t-glow); }
+.card .splitbar { height: 6px; }
+.c-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 10px; border-top: 1px dashed var(--line); font-size: .78rem; color: var(--muted); }
+.c-foot b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); }
+.c-foot .sp { flex: 1; }
+.lineup { font-size: .72rem; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.maps { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .72rem; color: var(--dim); }
+.maps b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); }
+.maps i { font-style: normal; opacity: .75; }
+details.props { font-size: .74rem; color: var(--muted); }
+details.props summary { cursor: pointer; color: var(--dim); list-style: none; }
+details.props summary::-webkit-details-marker { display: none; }
+details.props summary::before { content: "+ "; font-family: var(--mono); }
+details.props[open] summary::before { content: "- "; }
+details.props .pt { display: grid; grid-template-columns: 1fr auto auto auto; gap: 2px 10px; margin-top: 6px; align-items: baseline; }
+details.props .pt b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); }
+details.props .pt .h { color: var(--dim); font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; }
+details.props .rt { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+details.props .rt b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); }
+.grade { font-family: var(--mono); font-size: .7rem; padding: 1px 7px; border-radius: 3px; border: 1px solid currentColor; }
+.grade.A { color: var(--good); } .grade.B { color: var(--t); } .grade.C { color: var(--dim); }
+.empty { padding: 32px 18px; color: var(--muted); text-align: center; }
+
+/* Panels */
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.panel { padding: 18px 20px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.vsrow { display: grid; grid-template-columns: 130px minmax(0, 1fr) 62px; gap: 12px; align-items: center; font-size: .9rem; }
+.vsrow .name { color: var(--ink-2); }
+.vsrow .track { height: 14px; background: var(--bg-2); border-radius: 3px; overflow: hidden; }
+.vsrow .track i { display: block; height: 100%; border-radius: 3px; }
+.vsrow .v { text-align: right; font-family: var(--mono); font-weight: 700; }
+.vsrow.me .name { color: var(--ink); font-weight: 600; }
+.callout { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 8px; background: var(--bg-2); border: 1px solid var(--line); font-size: .85rem; color: var(--ink-2); }
+.callout b { font-family: var(--display); font-size: 1.4rem; color: var(--t); line-height: 1; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .87rem; }
+th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tbody tr:hover td { background: rgba(94, 162, 255, .05); }
+th { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td.r, th.r { text-align: right; }
+td.best { color: var(--good); }
+svg text { fill: var(--muted); font-family: var(--mono); font-size: 10px; }
+.legend { display: flex; gap: 18px; font-size: .78rem; color: var(--muted); flex-wrap: wrap; }
+.legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+
+/* Changelog timeline */
+.tl { display: grid; gap: 0; }
+.tl .ev { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding-bottom: 16px; position: relative; }
+.tl .ev::before { content: ""; position: absolute; left: 8px; top: 18px; bottom: 0; width: 2px; background: var(--line); }
+.tl .ev:last-child::before { display: none; }
+.tl .pin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-2); background: var(--bg-2); margin-top: 2px; }
+.tl .pin.up { border-color: var(--good); box-shadow: 0 0 10px rgba(63, 220, 138, .45); }
+.tl .what { display: grid; gap: 3px; font-size: .88rem; min-width: 0; }
+.tl .tried { color: var(--muted); font-size: .8rem; }
+
+/* Power ratings */
+.elo { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.elo .mini { width: 70px; height: 5px; background: var(--bg-2); border-radius: 3px; overflow: hidden; }
+.elo .mini i { display: block; height: 100%; background: var(--ct); }
+.form { display: inline-flex; gap: 3px; }
+.form i { width: 9px; height: 9px; border-radius: 2px; background: var(--bad); opacity: .85; }
+.form i.w { background: var(--good); }
+.rk { color: var(--dim); }
+tr.top3 .rk { color: var(--gold); font-weight: 700; }
+
+/* How it works */
+.how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.how .panel { gap: 8px; }
+.how .step { font-family: var(--display); font-size: 2rem; font-weight: 700; color: transparent; -webkit-text-stroke: 1px var(--muted); opacity: .8; line-height: 1; }
+.how p { margin: 0; color: var(--muted); font-size: .88rem; }
+footer { color: var(--dim); font-size: .78rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; border-top: 1px solid var(--line); padding-top: 18px; }
+
+/* Filter groups: tier chips (multi-select) and one view */
+.filters.groups { display: grid; gap: 8px; justify-items: end; }
+.fgroup { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.fgroup .label { margin-right: 2px; }
+.filters button.tb { min-width: 36px; justify-content: center; }
+.filters button.tb.S[aria-pressed="true"] { color: var(--bg); background: var(--gold); border-color: var(--gold); box-shadow: 0 0 14px rgba(244, 210, 122, .35); }
+
+/* Grade: a button on each card that opens a plain-words reason under the card */
+button.grade { font: inherit; font-family: var(--mono); font-size: .7rem; padding: 1px 7px; border-radius: 3px; border: 1px solid currentColor; background: transparent; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+button.grade::after { content: "?"; font-size: .62rem; width: 13px; height: 13px; border-radius: 50%; border: 1px solid currentColor; display: inline-grid; place-items: center; opacity: .8; }
+button.grade[aria-expanded="true"]::after { content: "×"; }
+.grade.A { color: var(--good); } .grade.B { color: var(--t); } .grade.C { color: var(--dim); }
+.whyx { margin-top: -2px; padding: 9px 11px; border-radius: 6px; background: var(--bg-2); border: 1px solid var(--line); font-size: .78rem; color: var(--ink-2); line-height: 1.5; display: grid; gap: 4px; }
+.whyx b { color: var(--ink); font-weight: 600; }
+.whyx a { font-size: .74rem; }
+.klink { font-family: var(--mono); font-size: .74rem; }
+/* Edge flag: Kalshi underprices this team by the bot's alert rule (side only, never a price) */
+.edge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; border: 1px solid rgba(63, 220, 138, .5); color: var(--good); font-family: var(--mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; line-height: 1.5; vertical-align: 1px; }
+.card.has-edge { border-color: rgba(63, 220, 138, .35); }
+.edgenote { margin: 0 0 14px; padding: 10px 12px; border-radius: 6px; border: 1px solid rgba(63, 220, 138, .3); background: var(--bg-2); color: var(--ink-2); font-size: .82rem; line-height: 1.5; }
+.edgenote b { color: var(--good); font-weight: 600; }
+
+/* Grades and confidence */
+.gradegrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.gcard { padding: 16px 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.gcard .gh { display: flex; align-items: baseline; gap: 10px; }
+.gcard .gl { font-family: var(--display); font-size: 2rem; font-weight: 700; line-height: 1; }
+.gcard .gl.A { color: var(--good); } .gcard .gl.B { color: var(--t); } .gcard .gl.C { color: var(--dim); }
+.gcard .gn { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: .95rem; }
+.gcard p { margin: 0; color: var(--muted); font-size: .86rem; }
+.gcard .gs { font-family: var(--mono); font-size: .76rem; color: var(--ink-2); border-top: 1px dashed var(--line); padding-top: 8px; }
+
+@media (max-width: 1060px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 920px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .two, .how, .gradegrid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .filters.groups, .fgroup { justify-items: start; justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .feat { padding: 18px 16px; }
+  .f-match { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .f-mid { grid-column: 1 / -1; grid-row: 2; }
+  .vsrow { grid-template-columns: 104px minmax(0, 1fr) 54px; }
+  .elo .mini { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .dot, .cd.live::before { animation: none; } .card { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
+        <circle cx="23" cy="23" r="16" fill="none" stroke="var(--ct)" stroke-width="2"/>
+        <circle cx="23" cy="23" r="3" fill="var(--t)"/>
+        <path d="M23 2v11M23 33v11M2 23h11M33 23h11" stroke="var(--ct)" stroke-width="2.4" stroke-linecap="square"/>
+      </svg>
+      <div>
+        <h1>Clutch<span>Line</span></h1>
+        <span class="label">CS2 match model · built on HLTV data</span>
+      </div>
+    </div>
+    <div class="pills" id="pills"></div>
+  </header>
+
+  <div class="hero">
+    <div class="feat hud" id="feat"></div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+
+  <section class="sec">
+    <div class="sechead">
+      <div class="t"><h2>Upcoming matches</h2>
+        <p class="note">Your time zone, soonest first, like Kalshi's app. Fair odds carry no margin. <span id="kalshi-note">Matches Kalshi lists keep Kalshi's team order and link to it; <b>On Kalshi</b> shows only those, with our fair price as a payout multiplier (Kalshi shows its own, e.g. 1.63x).</span> <b>Edges</b> shows the matches where Kalshi underprices one team by our model, marked <span class="edge">edge</span>. Kalshi's prices are never shown here. Tap a grade to see why.</p></div>
+      <div class="filters groups" id="filters"></div>
+    </div>
+    <div id="slate"></div>
+  </section>
+
+  <section class="sec" id="grades">
+    <div class="sechead">
+      <div class="t"><h2>Grades and confidence</h2>
+        <p class="note">The grade says how much the model knows about the two lineups, not how likely the favourite is to win. How sure the model is shows in the percentage itself: 50% is a coin flip, 80% means it expects that team to win four times in five, and over many matches those numbers have held up (see Calibration). A lower grade means the number rests on less information, so it can move more once lineups are confirmed, and the market is more likely to know something we don't.</p></div>
+    </div>
+    <div class="gradegrid" id="gradegrid"></div>
+    <p class="note" id="gradenote"></p>
+  </section>
+
+  <section class="sec">
+    <div class="sechead"><div class="t"><h2>Scorecard</h2>
+      <p class="note">Log loss on the same finished matches, lower is better; a coin flip scores 0.693. Each match was predicted by a model trained only on earlier matches.</p></div></div>
+    <div class="two">
+      <div class="panel hud" id="vs"></div>
+      <div class="panel hud" id="tiers"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="two">
+      <div class="panel hud">
+        <h3>Month by month</h3>
+        <p class="note">Held-out log loss against plain team Elo. The gap should widen as player data fills in.</p>
+        <div id="months"></div>
+      </div>
+      <div class="panel hud">
+        <h3>Calibration</h3>
+        <p class="note">When the model says 70%, that team should win about 70% of the time. On the diagonal is perfect; bigger dots hold more matches.</p>
+        <div id="calib"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="two" style="align-items:start">
+      <div class="panel hud">
+        <div class="sechead"><h2>Power ratings</h2></div>
+        <p class="note">Team Elo, teams active in the last 45 days with 10+ matches. Trend is the change over 30 days.</p>
+        <div class="scroll"><table id="teams"></table></div>
+        <div class="filters"><button type="button" id="more" hidden>Show all</button></div>
+      </div>
+      <div class="panel hud">
+        <div class="sechead"><h2>Changelog</h2></div>
+        <p class="note">Each week, challengers with different settings are tested on the latest months. One replaces the champion only if it beats it on those held-out matches.</p>
+        <div class="tl" id="log"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sechead"><h2>How it works</h2></div>
+    <div class="how">
+      <div class="panel hud"><span class="step">01</span><h3>Ratings</h3><p>Every finished match updates team Elo, a map-by-map Elo, and a rating for each player that moves with him when he changes teams. Recent HLTV stats (rating, ADR, KAST, swing) are tracked per player.</p></div>
+      <div class="panel hud"><span class="step">02</span><h3>Model</h3><p>A logistic regression and a gradient-boosted tree model read about 35 features: rating gaps, the announced lineups, roster continuity, map pools, form, rest, head-to-head, LAN, and HLTV and VRS rank. Their blend is calibrated on the most recent matches.</p></div>
+      <div class="panel hud"><span class="step">03</span><h3>Getting stronger</h3><p>New results reach the ratings daily and the model refits on everything so far. Weekly challenger tests tune the settings. Every published number is logged before the match and graded after, so the live record is real.</p></div>
+    </div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const D = {"built":1797695138,"meta":{"version":12.9,"trained_at":1797678870,"rows":65545,"data_until":1797663600,"note":"v12.9: ratings fitted backwards. Every day all teams, and separately all players, are rated again at once from the maps of the last 18 months, older maps counting less, so an old result is weighed again once its opponent has shown how strong it really was (the running ratings never do that). Three gaps between the two sides from these fits (teams with a long memory, teams with a short memory, and the two fives' players) are new inputs of both models; each match gets the fit made at midnight UTC of its own day, from the maps played before it. Nothing tuned; same model settings as v12.8. The gaps' memory lengths and shrinkage were picked on the tuning window on Dec 14 and not changed since. Backtest on the frozen Dec 14 data against v12.8, full walk-forward, lineups as known before the start (log loss, negative = better): all tiers -0.0032 [-0.0041, -0.0022] on the tuning window (Jun 2025 - Sep 2026, 26,493 matches) and -0.0020 [-0.0039, -0.0001] on the held-out months (Oct 1 - Dec 14, 4,007 matches); held-out months by tier S -0.0047, A -0.0052, B -0.0005, C -0.0023 (each interval includes 0); Kalshi-quoted tier S +0.0008 [-0.0073, +0.0084] (n 164)."},"metrics":{"updated":1797679417,"version":12.9,"model":"map","backtest":{"n":7205,"logloss":0.6001979817138443,"brier":0.20743397329276744,"acc":0.6718945176960445,"elo_logloss":0.6214813586982504,"over_n":5617,"over_logloss":0.6656010173345416,"over_base_logloss":0.6776917366556098},"calibration":[{"lo":0.0,"hi":0.1,"n":79,"pred":0.06559295389280906,"actual":0.11392405063291139},{"lo":0.1,"hi":0.2,"n":236,"pred":0.1560038577480742,"actual":0.15677966101694915},{"lo":0.2,"hi":0.3,"n":452,"pred":0.25504051444090026,"actual":0.29646017699115046},{"lo":0.3,"hi":0.4,"n":826,"pred":0.35507461500481236,"actual":0.3450363196125908},{"lo":0.4,"hi":0.5,"n":1118,"pred":0.4505648636138049,"actual":0.4588550983899821},{"lo":0.5,"hi":0.6,"n":1338,"pred":0.5494812494395134,"actual":0.5582959641255605},{"lo":0.6,"hi":0.7,"n":1318,"pred":0.6476753693264683,"actual":0.6676783004552352},{"lo":0.7,"hi":0.8,"n":952,"pred":0.746567566447762,"actual":0.7415966386554622},{"lo":0.8,"hi":0.9,"n":619,"pred":0.8473566014138402,"actual":0.8416801292407108},{"lo":0.9,"hi":1.0,"n":267,"pred":0.9387883225128548,"actual":0.951310861423221}],"by_month":[{"month":"2026-08","n":805,"logloss":0.5825437708793403,"elo_logloss":0.5980780375121685},{"month":"2026-09","n":2101,"logloss":0.5970991663831509,"elo_logloss":0.6252480426065501},{"month":"2026-10","n":1948,"logloss":0.5875988858534804,"elo_logloss":0.6110496517127681},{"month":"2026-11","n":1528,"logloss":0.6399730670836192,"elo_logloss":0.6485808449022044},{"month":"2026-12","n":823,"logloss":0.5813510303438986,"elo_logloss":0.6091348470962268}],"benchmark":{"matched":2041,"result_disagreements":2,"all (mine vs friend)":{"n":2039,"mine":0.6104958639191799,"friend":0.6091310308841932},"with closing market":{"n":1843,"mine":0.6089900612044157,"friend":0.6072908152138874,"market":0.5978017516087073},"tier S":{"n":122,"mine":0.6595129019598258,"friend":0.6517483794248857,"market":0.6395115353287376},"tier A":{"n":40,"mine":0.6505607956407372,"friend":0.6542947017204579,"market":0.6255606785137249},"tier B":{"n":659,"mine":0.5647253176950622,"friend":0.5713731304729384,"market":0.5632279234987997},"tier C":{"n":1022,"mine":0.6298744545733501,"friend":0.6233042946172932,"market":0.6140299336384378},"over2.5":{"n":1545,"mine":0.6756013033255268,"friend":0.6777024133895142}},"audit":{"n_vs_friend":2039,"n_vs_market":1843,"dropped_ambiguous_rematch":0,"dropped_result_mismatch":2,"logloss":{"mine":0.6089900612044157,"friend":0.6072908152138874,"market":0.5978017516087073},"mine_minus_market":{"diff":0.011188309595708493,"ci95":[0.0016936707000610785,0.02106491995559214],"p_better":0.012},"mine_minus_friend":{"diff":0.0016992459905283,"ci95":[-0.006451211633292442,0.010581174996179377],"p_better":0.34025},"friend_minus_market":{"diff":0.009489063605180195,"ci95":[-0.0010429956933798701,0.0198738248166454],"p_better":0.039},"by_tier":{"S":{"n":122,"mine":0.6595129019598258,"friend":0.6517483794248857,"market":0.6395115353287376,"mine_minus_market":{"diff":0.02000136663108806,"ci95":[-0.0017517299126748624,0.04290575786473548],"p_better":0.0335}},"A":{"n":40,"mine":0.6505607956407372,"friend":0.6542947017204579,"market":0.6255606785137249,"mine_minus_market":{"diff":0.025000117127012462,"ci95":[-0.01267690639699641,0.06026350776347732],"p_better":0.101}},"B":{"n":659,"mine":0.5647253176950622,"friend":0.5713731304729384,"market":0.5632279234987997,"mine_minus_market":{"diff":0.0014973941962625435,"ci95":[-0.011019600395743191,0.017067944925037437],"p_better":0.4085}},"C":{"n":1022,"mine":0.6298744545733501,"friend":0.6233042946172932,"market":0.6140299336384378,"mine_minus_market":{"diff":0.015844520934912423,"ci95":[0.002790399166608287,0.02909097684372506],"p_better":0.0075}}},"blend_80market_20mine":0.5960206980458663,"betting":{"edge3_cost0":{"bets":1268,"roi":0.015093636498117667,"ci95":[-0.05228927187828368,0.08402912140045747]},"edge3_cost2":{"bets":1268,"roi":-0.032235795181169855,"ci95":[-0.09223097122174044,0.0293774899290429]},"edge6_cost0":{"bets":830,"roi":0.09311400287737663,"ci95":[0.007052199349979908,0.1860113907700553]},"edge6_cost2":{"bets":830,"roi":0.03978078608449433,"ci95":[-0.03882579558274208,0.12017066397882374]},"edge10_cost0":{"bets":431,"roi":0.0844671214275432,"ci95":[-0.03632976233260768,0.2115208684121963]},"edge10_cost2":{"bets":431,"roi":0.03163219922049128,"ci95":[-0.08075109999492644,0.14137602741685118]}}},"polymarket":{"n":4117,"all":{"mine":0.6037528613751434,"market":0.5878211519670149},"volume_under_5k":{"n":856,"mine":0.5168763733264448,"market":0.5120981746266737},"volume_5k_50k":{"n":1848,"mine":0.5869459296202717,"market":0.568192136327668},"volume_over_50k":{"n":1413,"mine":0.678363960917032,"market":0.6593662966979736}},"live_sealed":{"n_graded":1365,"n_paired_with_bot":873,"n":824,"logloss":{"mine":0.6182447813985438,"friend":0.610694783475344,"market":0.601196706821941},"mine_minus_market":{"diff":0.017048074576602654,"ci95":[0.004710237132014652,0.03137657055631955],"p_better":0.003},"roster_guess":{"n":78,"mine":0.6331098826753001,"friend":0.6057341513287108,"market":0.6132328113770467},"by_version":{"10.0":{"n":9,"mine":0.7051568282159368,"friend":0.7861177076002964,"market":0.6730750911156037},"11.0":{"n":30,"mine":0.6560172029214574,"friend":0.6652420646859422,"market":0.6799761715636953},"11.1":{"n":5,"mine":0.5431919691314744,"friend":0.5552596855215538,"market":0.5022682576056676},"12.0":{"n":25,"mine":0.6306556343306269,"friend":0.600102527270193,"market":0.623056621841671},"12.2":{"n":1,"mine":0.6158158376236218,"friend":0.7773987330075364,"market":0.5887871652357024},"12.3":{"n":2,"mine":0.2377983567103661,"friend":0.25843797841998045,"market":0.315738023851865},"12.4":{"n":304,"mine":0.6509753058416693,"friend":0.6337504468592604,"market":0.6324417326373045},"12.5":{"n":131,"mine":0.597346476869323,"friend":0.587007093114004,"market":0.5858885379287587},"12.6":{"n":21,"mine":0.46405163976504776,"friend":0.43472964599724806,"market":0.36917439386708073},"12.7":{"n":4,"mine":0.8528638968731445,"friend":1.0370989619319628,"market":0.7593010960347659},"12.8":{"n":101,"mine":0.5401605490334473,"friend":0.5599788775414918,"market":0.5424899725522098},"12.9":{"n":67,"mine":0.5748039256388178,"friend":0.6020557053093737,"market":0.6130324347204219},"2.0":{"n":15,"mine":0.4911981670241517,"friend":0.5180505983915944,"market":0.4855728869097985},"3.0":{"n":13,"mine":0.7037749542911219,"friend":0.6572736647494912,"market":0.5311512081813614},"5.0":{"n":25,"mine":0.623380148262537,"friend":0.7108422837508981,"market":0.6177027671664039},"6.0":{"n":23,"mine":0.6372642208779854,"friend":0.5323024284597888,"market":0.5661307122207336},"7.0":{"n":48,"mine":0.7229350299886491,"friend":0.6467985846935216,"market":0.6520991382766615}},"current_version":{"version":12.9,"n":67,"mine":0.5748039256388178,"friend":0.6020557053093737,"market":0.6130324347204219,"mine_minus_friend":{"diff":-0.027251779670555764,"ci95":null,"p_better":null,"days":3},"mine_minus_market":{"diff":-0.038228509081604016,"ci95":null,"p_better":null,"days":3}}},"live":{"n":1365,"logloss":0.6210480917309122,"acc":0.6432234432234433}},"predictions":[{"match_id":"b135951","t":"2026-12-19T13:00Z","bo":3,"a":"HAVU","b":"MASONIC","p":0.4849,"ev":"Epicbet Open 2","tier":"C","stars":0,"lan":false,"la":"ottob 8Juho8 Alxc uli p3kko","lb":"b0RUP Bukhavez KralleJ Botman Junyme","tm":[["2.5",0.4713]],"trust":"A","why":"","elo":[1435,1446],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/havu-vs-masonic-19-12-2026","maps":[["nuke",0.799,0.528],["ancient",0.402,0.41],["inferno",0.316,0.472],["mirage",0.302,0.565],["dust2",0.285,0.52],["cache",0.263,0.438],["anubis",0.135,0.416]],"sc":[0.257,0.2279,0.2434,0.2716],"rt":{"map1":{"exp":21.6,"ot":0.125,"o":{"19.5":0.698,"20.5":0.601,"21.5":0.497,"22.5":0.374,"23.5":0.253}},"map2":{"exp":21.6,"ot":0.125,"o":{"19.5":0.695,"20.5":0.597,"21.5":0.493,"22.5":0.372,"23.5":0.252}}},"kp":[["ottob",1,31.9,31.5,0.499],["Alxc",1,30.5,30.5,0.483],["8Juho8",1,30.1,29.5,0.513],["uli",1,28.4,28.5,0.474],["p3kko",1,26.0,25.5,0.506],["Junyme",2,32.2,31.5,0.517],["KralleJ",2,31.8,31.5,0.498],["Botman",2,31.1,30.5,0.512],["Bukhavez",2,27.5,27.5,0.478],["b0RUP",2,26.3,25.5,0.527]],"km":"1-2","k":{"i":0,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec190800mschavu"}},{"match_id":"b135967","t":"2026-12-19T14:00Z","bo":3,"a":"WIMOK","b":"BALU TEAM","p":0.6402,"ev":"United21 Season 60","tier":"C","stars":0,"lan":true,"la":"itachje mtjpapi Olicsa Will K1RM4","lb":"","tm":[["2.5",0.4212]],"trust":"C","why":"no lineup data for at least one team","elo":[1198,1294],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/wimok-vs-balu-team-19-12-2026","maps":[["nuke",0.504,0.693],["ancient",0.446,0.673],["mirage",0.374,0.653],["inferno",0.372,0.665],["cache",0.36,0.647],["anubis",0.225,0.63],["dust2",0.169,0.61]],"sc":[0.3626,0.2776,0.1436,0.2162],"rt":{"map1":{"exp":21.4,"ot":0.113,"o":{"19.5":0.668,"20.5":0.569,"21.5":0.47,"22.5":0.352,"23.5":0.236}},"map2":{"exp":21.4,"ot":0.114,"o":{"19.5":0.668,"20.5":0.57,"21.5":0.47,"22.5":0.353,"23.5":0.236}}},"kp":[],"km":"","k":{"i":1,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec190900balwim"}},{"match_id":"b135870","t":"2026-12-19T15:30Z","bo":3,"a":"Inner Circle","b":"HEROIC","p":0.344,"ev":"DraculaN Season 8","tier":"B","stars":3,"lan":true,"la":"3ippoch Dawy zeRRoFIX headtr1ck cptkurtka023","lb":"Brollan MartinezSa nilo Chr1zN susp","tm":[["2.5",0.4516]],"trust":"A","why":"","elo":[1803,1945],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/inner-circle-esports-vs-heroic-19-12-2026","maps":[["dust2",0.702,0.433],["nuke",0.562,0.368],["mirage",0.497,0.405],["ancient",0.472,0.393],["cache",0.203,0.391],["anubis",0.03,0.533]],"sc":[0.1629,0.1811,0.2705,0.3855],"rt":{"map1":{"exp":21.6,"ot":0.123,"o":{"19.5":0.684,"20.5":0.583,"21.5":0.486,"22.5":0.372,"23.5":0.256}},"map2":{"exp":21.6,"ot":0.123,"o":{"19.5":0.685,"20.5":0.585,"21.5":0.487,"22.5":0.372,"23.5":0.255}}},"kp":[["Dawy",1,29.9,29.5,0.502],["headtr1ck",1,28.7,28.5,0.491],["cptkurtka023",1,28.2,27.5,0.519],["zeRRoFIX",1,27.7,27.5,0.489],["3ippoch",1,25.8,25.5,0.493],["nilo",2,31.5,31.5,0.479],["MartinezSa",2,29.9,29.5,0.504],["Brollan",2,29.1,28.5,0.514],["Chr1zN",2,28.2,27.5,0.52],["susp",2,27.2,26.5,0.524]],"km":"1-2","k":{"i":3,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec191030heroice"}},{"match_id":"b136439","t":"2026-12-19T16:00Z","bo":3,"a":"Spectre","b":"INFURITY","p":0.5329,"ev":"Epicbet Open 2","tier":"C","stars":0,"lan":false,"la":"Skejs bekker anber sSen Golle","lb":"yksjupe oontoma sirius Nolv1n Summa","tm":[["2.5",0.4702]],"trust":"A","why":"","elo":[1450,1488],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/spectre-esports-vs-infurity-gaming-19-12-2026","maps":[["ancient",0.605,0.568],["inferno",0.423,0.436],["anubis",0.41,0.516],["nuke",0.391,0.522],["dust2",0.337,0.492],["cache",0.314,0.53]],"sc":[0.2866,0.2463,0.2239,0.2433],"rt":{"map1":{"exp":21.6,"ot":0.126,"o":{"19.5":0.695,"20.5":0.597,"21.5":0.495,"22.5":0.373,"23.5":0.255}},"map2":{"exp":21.6,"ot":0.126,"o":{"19.5":0.694,"20.5":0.596,"21.5":0.494,"22.5":0.373,"23.5":0.254}}},"kp":[["sSen",1,29.7,29.5,0.489],["Skejs",1,29.2,28.5,0.521],["anber",1,29.2,28.5,0.517],["bekker",1,28.9,28.5,0.502],["Golle",1,23.8,23.5,0.501],["Nolv1n",2,29.8,29.5,0.499],["Summa",2,29.0,28.5,0.505],["yksjupe",2,28.1,27.5,0.516],["oontoma",2,28.1,27.5,0.516],["sirius",2,24.9,24.5,0.501]],"km":"1-2"},{"match_id":"b135912","t":"2026-12-19T16:00Z","bo":3,"a":"SAW","b":"BIG Academy","p":0.7568,"ev":"Roman Imperium Cup X","tier":"B","stars":2,"lan":true,"la":"story ewjerkz Jayy2s krazy MUTiRiS","lb":"prosus doni Maden 27a Hrdina","tm":[["2.5",0.4108]],"trust":"B","why":"lineups not announced; using each team's last lineup","elo":[1766,1638],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/saw-vs-big-academy-19-12-2026","maps":[["dust2",0.588,0.632],["inferno",0.572,0.738],["cache",0.468,0.698],["ancient",0.436,0.637],["anubis",0.22,0.708],["nuke",0.127,0.767]],"sc":[0.4745,0.2823,0.1285,0.1147],"rt":{"map1":{"exp":21.3,"ot":0.113,"o":{"19.5":0.655,"20.5":0.555,"21.5":0.462,"22.5":0.351,"23.5":0.241}},"map2":{"exp":21.2,"ot":0.11,"o":{"19.5":0.645,"20.5":0.546,"21.5":0.453,"22.5":0.343,"23.5":0.233}}},"kp":[["story",1,31.5,31.5,0.48],["krazy",1,29.9,29.5,0.503],["Jayy2s",1,29.5,29.5,0.483],["ewjerkz",1,29.1,28.5,0.516],["MUTiRiS",1,26.5,26.5,0.48],["prosus",2,28.7,28.5,0.49],["doni",2,28.0,27.5,0.502],["Maden",2,27.4,26.5,0.526],["27a",2,27.3,26.5,0.521],["Hrdina",2,24.8,24.5,0.493]],"km":"1-2","k":{"i":4,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec191100bigasaw"}},{"match_id":"b136025","t":"2026-12-19T16:00Z","bo":3,"a":"9z","b":"LA FALCONETA","p":0.9764,"ev":"Punto Gamers Cup 2026 Season 2","tier":"C","stars":1,"lan":true,"la":"HUASOPEEK luchov max history dgt","lb":"","tm":[["2.5",0.0965]],"trust":"C","why":"no lineup data for at least one team","elo":[1866,1293],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/9z-vs-la-falconeta-19-12-2026","maps":[["dust2",0.424,0.954],["nuke",0.411,0.954],["mirage",0.329,0.949],["inferno",0.303,0.952],["ancient",0.29,0.949],["cache",0.289,0.943],["anubis",0.05,0.927]],"sc":[0.8847,0.0917,0.0048,0.0188],"rt":{"map1":{"exp":18.3,"ot":0.036,"o":{"19.5":0.348,"20.5":0.251,"21.5":0.178,"22.5":0.116,"23.5":0.071}},"map2":{"exp":18.1,"ot":0.033,"o":{"19.5":0.331,"20.5":0.241,"21.5":0.171,"22.5":0.109,"23.5":0.067}}},"kp":[],"km":"","k":{"i":5,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec191100lfc9z"}},{"match_id":"b135829","t":"2026-12-19T17:00Z","bo":5,"a":"Johnny Speeds","b":"Alliance","p":0.3071,"ev":"Svenska Cupen 2026","tier":"B","stars":2,"lan":true,"la":"dex hampus draken Svedjehed bsover","lb":"upE bobeksde Avid eraa twist","tm":[],"trust":"A","why":"","elo":[1583,1731],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/johnny-speeds-vs-alliance-cs-19-12-2026","maps":[["dust2",0.928,0.425],["inferno",0.884,0.349],["ancient",0.829,0.364],["nuke",0.821,0.395],["cache",0.59,0.47],["anubis",0.515,0.324],["mirage",0.433,0.48]],"sc":[],"rt":{"map1":{"exp":21.5,"ot":0.122,"o":{"19.5":0.681,"20.5":0.579,"21.5":0.483,"22.5":0.369,"23.5":0.255}},"map2":{"exp":21.5,"ot":0.121,"o":{"19.5":0.68,"20.5":0.578,"21.5":0.482,"22.5":0.368,"23.5":0.254}}},"kp":[["draken",1,30.1,29.5,0.51],["bsover",1,29.2,28.5,0.515],["dex",1,27.6,27.5,0.484],["Svedjehed",1,26.2,25.5,0.517],["hampus",1,25.5,25.5,0.48],["eraa",2,32.3,31.5,0.521],["bobeksde",2,31.1,30.5,0.514],["Avid",2,29.4,29.5,0.476],["twist",2,28.0,27.5,0.507],["upE",2,26.1,25.5,0.518]],"km":"1-2","k":{"i":8,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec191200alljs"}},{"match_id":"b136440","t":"2026-12-19T18:00Z","bo":3,"a":"Korvax","b":"GRINGOS","p":0.6682,"ev":"Spanish Circuit Winter 2026","tier":"C","stars":1,"lan":false,"la":"","lb":"joly MagaPriora EgorMercedes kyoto666 frakenzor","tm":[["2.5",0.4584]],"trust":"C","why":"no lineup data for at least one team","elo":[1350,1314],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/korvax-vs-gringos-19-12-2026","maps":[["mirage",0.47,0.552],["dust2",0.448,0.557],["nuke",0.394,0.558],["cache",0.388,0.598],["anubis",0.315,0.607],["inferno",0.278,0.613],["ancient",0.197,0.574]],"sc":[0.403,0.2652,0.1932,0.1386],"rt":{"map1":{"exp":21.6,"ot":0.125,"o":{"19.5":0.691,"20.5":0.591,"21.5":0.489,"22.5":0.37,"23.5":0.251}},"map2":{"exp":21.6,"ot":0.125,"o":{"19.5":0.691,"20.5":0.592,"21.5":0.49,"22.5":0.37,"23.5":0.251}}},"kp":[],"km":""},{"match_id":"b136169","t":"2026-12-19T18:30Z","bo":3,"a":"TrafficPills","b":"TTG Esports","p":0.4929,"ev":"ESEA Season 59: European Finals","tier":"C","stars":0,"lan":false,"la":"F1n3tw Minor MoWeL GREATEST LECY","lb":"delus1onn Dis1- 7tetsu 1uch MaLLiC","tm":[["2.5",0.47]],"trust":"A","why":"","elo":[1489,1571],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/trafficpills-esports-vs-ttg-esports-19-12-2026","maps":[["cache",0.568,0.505],["dust2",0.565,0.535],["nuke",0.445,0.548],["mirage",0.364,0.484],["anubis",0.305,0.423],["inferno",0.171,0.612],["ancient",0.084,0.369]],"sc":[0.2521,0.2409,0.2292,0.2779],"rt":{"map1":{"exp":21.7,"ot":0.13,"o":{"19.5":0.697,"20.5":0.598,"21.5":0.495,"22.5":0.376,"23.5":0.256}},"map2":{"exp":21.7,"ot":0.13,"o":{"19.5":0.697,"20.5":0.598,"21.5":0.495,"22.5":0.375,"23.5":0.256}}},"kp":[["Minor",1,32.7,32.5,0.493],["GREATEST",1,28.8,28.5,0.497],["LECY",1,28.1,27.5,0.515],["F1n3tw",1,27.7,27.5,0.493],["MoWeL",1,26.6,26.5,0.486],["delus1onn",2,30.9,30.5,0.503],["Dis1-",2,30.2,29.5,0.519],["1uch",2,28.7,28.5,0.492],["MaLLiC",2,27.7,27.5,0.489],["7tetsu",2,27.2,26.5,0.517]],"km":"1-2","k":{"i":9,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec191330ttgtra"},"e":"a"},{"match_id":"b136170","t":"2026-12-19T18:30Z","bo":3,"a":"Falcons Force","b":"VP.Prodigy","p":0.6465,"ev":"ESEA Season 59: European Finals","tier":"C","stars":0,"lan":false,"la":"Tapewaare VENO grecu clockzi Nucleonz","lb":"lineup announced","tm":[["2.5",0.4545]],"trust":"A","why":"","elo":[1558,1485],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/falcons-force-vs-vp-prodigy-19-12-2026","maps":[["nuke",0.716,0.555],["cache",0.484,0.635],["mirage",0.46,0.642],["ancient",0.323,0.662],["anubis",0.206,0.588],["dust2",0.167,0.495],["inferno",0.128,0.641]],"sc":[0.3606,0.2858,0.1686,0.1849],"rt":{"map1":{"exp":21.6,"ot":0.123,"o":{"19.5":0.691,"20.5":0.595,"21.5":0.492,"22.5":0.371,"23.5":0.248}},"map2":{"exp":21.5,"ot":0.121,"o":{"19.5":0.686,"20.5":0.586,"21.5":0.484,"22.5":0.365,"23.5":0.246}}},"kp":[["grecu",1,31.2,30.5,0.517],["Nucleonz",1,29.7,29.5,0.493],["VENO",1,29.5,29.5,0.483],["Tapewaare",1,28.5,28.5,0.481],["clockzi",1,28.4,28.5,0.476]],"km":"1-2","k":{"i":10,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec191330vppfal"}},{"match_id":"b135871","t":"2026-12-19T19:00Z","bo":3,"a":"WBT","b":"B8","p":0.3097,"ev":"DraculaN Season 8","tier":"B","stars":1,"lan":true,"la":"tyr1k Psycho DemQQ Smash s4ltovsk1yy","lb":"esenthial npl kensizor s1zzi alex666","tm":[["2.5",0.4379]],"trust":"B","why":"lineups not announced; using each team's last lineup","elo":[1707,1890],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/b8-vs-wbt-19-12-2026","maps":[["dust2",0.719,0.407],["ancient",0.594,0.325],["mirage",0.535,0.299],["nuke",0.26,0.392],["cache",0.185,0.37],["anubis",0.09,0.538],["inferno",0.083,0.356]],"sc":[0.1517,0.158,0.2798,0.4105],"rt":{"map1":{"exp":21.5,"ot":0.118,"o":{"19.5":0.669,"20.5":0.568,"21.5":0.472,"22.5":0.36,"23.5":0.248}},"map2":{"exp":21.4,"ot":0.115,"o":{"19.5":0.667,"20.5":0.564,"21.5":0.468,"22.5":0.357,"23.5":0.245}}},"kp":[["s4ltovsk1yy",1,28.8,28.5,0.495],["tyr1k",1,28.6,28.5,0.484],["DemQQ",1,27.9,27.5,0.5],["Smash",1,27.3,26.5,0.523],["Psycho",1,24.5,24.5,0.479],["npl",2,31.0,30.5,0.51],["kensizor",2,30.0,29.5,0.511],["esenthial",2,30.0,29.5,0.507],["s1zzi",2,29.4,29.5,0.475],["alex666",2,25.7,25.5,0.495]],"km":"1-2"},{"match_id":"b136131","t":"2026-12-19T19:00Z","bo":3,"a":"1wing Lab","b":"Fortress","p":0.452,"ev":"CCT Europe 2026 Contenders 12","tier":"C","stars":0,"lan":false,"la":"levantino setsu dyhace Wentyy trackk","lb":"BqreBedre K1ngShield As K Brand GrEnNiE","tm":[["2.5",0.4659]],"trust":"B","why":"lineups not announced; using each team's last lineup; roster from bo3.gg for 1wing Lab","elo":[1405,1308],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/1wing-lab-vs-fortress-19-12-2026","maps":[["ancient",0.496,0.429],["mirage",0.475,0.489],["nuke",0.423,0.482],["cache",0.378,0.408],["anubis",0.326,0.436],["inferno",0.315,0.424],["dust2",0.082,0.531]],"sc":[0.2455,0.2065,0.2594,0.2886],"rt":{"map1":{"exp":21.6,"ot":0.126,"o":{"19.5":0.696,"20.5":0.596,"21.5":0.493,"22.5":0.373,"23.5":0.254}},"map2":{"exp":21.6,"ot":0.126,"o":{"19.5":0.699,"20.5":0.599,"21.5":0.494,"22.5":0.373,"23.5":0.254}}},"kp":[["setsu",1,32.4,31.5,0.523],["levantino",1,32.1,31.5,0.51],["dyhace",1,29.0,28.5,0.507],["Wentyy",1,29.0,28.5,0.507],["trackk",1,29.0,28.5,0.507],["Brand",2,30.7,30.5,0.49],["K1ngShield",2,30.5,30.5,0.482],["GrEnNiE",2,29.3,28.5,0.525],["BqreBedre",2,28.3,27.5,0.526],["As K",2,26.3,25.5,0.525]],"km":"1-2","k":{"i":12,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec191400forwin"},"e":"b"},{"match_id":"b136026","t":"2026-12-19T19:30Z","bo":3,"a":"ShindeN","b":"PAPAGAIO","p":0.9172,"ev":"Punto Gamers Cup 2026 Season 2","tier":"C","stars":1,"lan":true,"la":"tom1jed abizz naz GuTy2k ivz","lb":"lineup announced","tm":[["2.5",0.2434]],"trust":"B","why":"1 player(s) with under 10 maps on record","elo":[1704,1408],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/shinden-vs-papagaio-19-12-2026","maps":[["nuke",0.527,0.868],["dust2",0.464,0.845],["inferno",0.336,0.852],["mirage",0.314,0.861],["cache",0.314,0.827],["ancient",0.273,0.855]],"sc":[0.7097,0.2075,0.0359,0.0469],"rt":{"map1":{"exp":20.2,"ot":0.076,"o":{"19.5":0.537,"20.5":0.436,"21.5":0.346,"22.5":0.249,"23.5":0.16}},"map2":{"exp":20.1,"ot":0.073,"o":{"19.5":0.531,"20.5":0.431,"21.5":0.342,"22.5":0.243,"23.5":0.155}}},"kp":[["ivz",1,31.2,30.5,0.523],["abizz",1,30.4,30.5,0.473],["GuTy2k",1,29.9,29.5,0.502],["tom1jed",1,29.0,28.5,0.508],["naz",1,28.6,28.5,0.486]],"km":"1-2","k":{"i":13,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec191430ppgshin"}},{"match_id":"b136132","t":"2026-12-19T22:00Z","bo":3,"a":"ENCELADE","b":"POOHANK","p":0.7608,"ev":"CCT Europe 2026 Contenders 12","tier":"C","stars":0,"lan":false,"la":"skept1K MAN4G3R Ozrok Viagu lyNNN","lb":"BerkanBey KatzRead Aura BoZZo suisha","tm":[["2.5",0.3959]],"trust":"B","why":"lineups not announced; using each team's last lineup","elo":[1425,1297],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/encelade-vs-poohank-19-12-2026","maps":[["dust2",0.578,0.689],["mirage",0.473,0.714],["cache",0.345,0.717],["anubis",0.307,0.699],["ancient",0.244,0.674],["nuke",0.241,0.692],["inferno",0.233,0.7]],"sc":[0.4837,0.277,0.1189,0.1204],"rt":{"map1":{"exp":21.2,"ot":0.108,"o":{"19.5":0.65,"20.5":0.549,"21.5":0.451,"22.5":0.338,"23.5":0.226}},"map2":{"exp":21.2,"ot":0.109,"o":{"19.5":0.649,"20.5":0.549,"21.5":0.452,"22.5":0.339,"23.5":0.227}}},"kp":[["Ozrok",1,32.9,32.5,0.503],["lyNNN",1,32.4,32.5,0.476],["Viagu",1,28.2,27.5,0.521],["skept1K",1,27.8,27.5,0.496],["MAN4G3R",1,26.9,26.5,0.507],["suisha",2,28.2,27.5,0.513],["BoZZo",2,26.2,25.5,0.514],["KatzRead",2,25.5,25.5,0.478],["BerkanBey",2,24.6,24.5,0.48],["Aura",2,21.3,20.5,0.529]],"km":"1-2","k":{"i":14,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec191700pooenc"}},{"match_id":"b136420","t":"2026-12-20T01:30Z","bo":3,"a":"Marsborne","b":"feet67","p":0.932,"ev":"ESEA Season 59: North American Finals","tier":"C","stars":0,"lan":false,"la":"Grizz ogwizard nicx freshie WUMBO","lb":"lineup announced","tm":[["2.5",0.2389]],"trust":"B","why":"2 player(s) with under 10 maps on record","elo":[1750,1476],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/marsborne-vs-feet67-20-12-2026","maps":[["ancient",0.526,0.856],["dust2",0.426,0.85],["inferno",0.419,0.878],["mirage",0.317,0.861],["nuke",0.299,0.834],["anubis",0.233,0.846]],"sc":[0.728,0.204,0.0349,0.0331],"rt":{"map1":{"exp":20.2,"ot":0.073,"o":{"19.5":0.531,"20.5":0.43,"21.5":0.341,"22.5":0.244,"23.5":0.157}},"map2":{"exp":20.0,"ot":0.07,"o":{"19.5":0.521,"20.5":0.419,"21.5":0.332,"22.5":0.235,"23.5":0.152}}},"kp":[["Grizz",1,30.9,30.5,0.501],["nicx",1,29.4,29.5,0.473],["ogwizard",1,29.3,28.5,0.528],["WUMBO",1,29.1,28.5,0.518],["freshie",1,28.6,28.5,0.487]],"km":"1-2","k":{"i":15,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec192030feet67mar"}},{"match_id":"b136419","t":"2026-12-20T01:30Z","bo":3,"a":"Kairo","b":"FarmVille","p":0.418,"ev":"ESEA Season 59: North American Finals","tier":"C","stars":0,"lan":false,"la":"","lb":"Signal BeaKie calamity Alvin ?","tm":[["2.5",0.4622]],"trust":"C","why":"no lineup data for at least one team","elo":[1438,1442],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/straight2killin-vs-kairo-20-12-2026","maps":[["cache",0.473,0.437],["ancient",0.467,0.437],["dust2",0.421,0.403],["inferno",0.404,0.423],["mirage",0.353,0.45],["anubis",0.298,0.477],["nuke",0.077,0.496]],"sc":[0.2167,0.2013,0.2609,0.3211],"rt":{"map1":{"exp":21.6,"ot":0.126,"o":{"19.5":0.69,"20.5":0.59,"21.5":0.489,"22.5":0.37,"23.5":0.253}},"map2":{"exp":21.6,"ot":0.126,"o":{"19.5":0.693,"20.5":0.593,"21.5":0.491,"22.5":0.371,"23.5":0.254}}},"kp":[["BeaKie",2,32.3,31.5,0.521],["calamity",2,30.4,30.5,0.474],["Alvin",2,29.7,29.5,0.49],["Signal",2,26.2,25.5,0.523]],"km":"1-2","k":{"i":16,"f":0,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec192030kaifar"}},{"match_id":"b136429","t":"2026-12-20T03:00Z","bo":3,"a":"Mongolia","b":"Romania","p":0.1587,"ev":"IESF World Esports Championship 2026","tier":"B","stars":1,"lan":true,"la":"NEUZ clouden ariucle AccuracyTG Aapestt","lb":"XELLOW fNk s0und lauNX MoDo","tm":[["2.5",0.3471]],"trust":"A","why":"","elo":[1491,1631],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/mongolia-vs-romania-20-12-2026","maps":[["dust2",0.54,0.195],["ancient",0.439,0.258],["mirage",0.338,0.191],["inferno",0.308,0.311],["anubis",0.261,0.239],["cache",0.258,0.256],["nuke",0.223,0.302]],"sc":[0.0719,0.0868,0.2603,0.5809],"rt":{"map1":{"exp":21.0,"ot":0.099,"o":{"19.5":0.614,"20.5":0.511,"21.5":0.42,"22.5":0.316,"23.5":0.212}},"map2":{"exp":20.9,"ot":0.098,"o":{"19.5":0.612,"20.5":0.509,"21.5":0.418,"22.5":0.314,"23.5":0.211}}},"kp":[["NEUZ",1,27.1,26.5,0.504],["clouden",1,26.7,26.5,0.486],["AccuracyTG",1,24.7,24.5,0.485],["Aapestt",1,24.1,23.5,0.508],["ariucle",1,22.8,22.5,0.489],["XELLOW",2,31.7,31.5,0.489],["s0und",2,31.6,31.5,0.485],["MoDo",2,30.9,30.5,0.501],["lauNX",2,29.7,29.5,0.49],["fNk",2,29.1,28.5,0.518]],"km":"1-2","k":{"i":17,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec192200roumon"}},{"match_id":"b136354","t":"2026-12-20T04:00Z","bo":3,"a":"TYLOO","b":"100RA","p":0.9306,"ev":"eXTREMESLAND 2026","tier":"A","stars":3,"lan":true,"la":"JamYoung Mercury Zero Jee L1haNg","lb":"Aceari anotherrr yAmi Efire HenX","tm":[["2.5",0.2077]],"trust":"B","why":"lineups not announced; using each team's last lineup","elo":[1843,1396],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/tyloo-cs-go-vs-100ra-20-12-2026","maps":[["mirage",0.533,0.897],["inferno",0.477,0.88],["anubis",0.411,0.879],["cache",0.302,0.874],["nuke",0.251,0.851],["ancient",0.228,0.86]],"sc":[0.7493,0.1813,0.0264,0.043],"rt":{"map1":{"exp":20.1,"ot":0.073,"o":{"19.5":0.522,"20.5":0.413,"21.5":0.328,"22.5":0.237,"23.5":0.154}},"map2":{"exp":19.9,"ot":0.065,"o":{"19.5":0.5,"20.5":0.39,"21.5":0.305,"22.5":0.217,"23.5":0.142}}},"kp":[["JamYoung",1,33.5,33.5,0.481],["L1haNg",1,31.4,31.5,0.474],["Jee",1,30.3,29.5,0.526],["Zero",1,29.8,29.5,0.498],["Mercury",1,29.3,28.5,0.53],["anotherrr",2,24.9,24.5,0.488],["Aceari",2,24.6,24.5,0.474],["Efire",2,23.9,23.5,0.493],["yAmi",2,23.8,23.5,0.484],["HenX",2,21.6,21.5,0.476]],"km":"1-2"},{"match_id":"b136430","t":"2026-12-20T06:00Z","bo":3,"a":"Kazakhstan","b":"Lithuania","p":0.4878,"ev":"IESF World Esports Championship 2026","tier":"B","stars":1,"lan":true,"la":"def1zer adai Aldikon Botpa1 dan4o","lb":"Bymas tAk MAGILA dziugss Uzman","tm":[["2.5",0.4665]],"trust":"A","why":"","elo":[1609,1665],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/kazakhstan-cs-vs-lithuania-20-12-2026","maps":[["mirage",0.481,0.476],["ancient",0.418,0.457],["inferno",0.399,0.488],["cache",0.375,0.425],["anubis",0.361,0.371],["nuke",0.296,0.43],["dust2",0.168,0.587]],"sc":[0.2789,0.2089,0.2576,0.2546],"rt":{"map1":{"exp":21.7,"ot":0.129,"o":{"19.5":0.697,"20.5":0.595,"21.5":0.495,"22.5":0.38,"23.5":0.263}},"map2":{"exp":21.7,"ot":0.128,"o":{"19.5":0.697,"20.5":0.594,"21.5":0.495,"22.5":0.38,"23.5":0.263}}},"kp":[["Botpa1",1,28.8,28.5,0.498],["adai",1,28.4,27.5,0.527],["Aldikon",1,28.0,27.5,0.507],["def1zer",1,26.4,26.5,0.474],["dan4o",1,25.9,25.5,0.502],["tAk",2,30.1,29.5,0.513],["Uzman",2,28.1,27.5,0.515],["MAGILA",2,28.0,27.5,0.511],["dziugss",2,27.6,27.5,0.487],["Bymas",2,26.4,26.5,0.475]],"km":"1-2","k":{"i":18,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec200100ltukaz"}},{"match_id":"b136355","t":"2026-12-20T07:00Z","bo":3,"a":"FlyQuest","b":"BC.Game","p":0.5742,"ev":"eXTREMESLAND 2026","tier":"A","stars":3,"lan":true,"la":"nettik aliStair Vexite jks INS","lb":"mzinho s1mple Senzu Magisk asap","tm":[["2.5",0.4667]],"trust":"B","why":"lineups not announced; using each team's last lineup","elo":[1994,1698],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/flyquest-vs-bc-game-20-12-2026","maps":[["dust2",0.591,0.548],["inferno",0.415,0.582],["cache",0.401,0.507],["anubis",0.4,0.659],["nuke",0.267,0.478],["ancient",0.226,0.529],["mirage",0.198,0.469]],"sc":[0.3253,0.2489,0.2179,0.208],"rt":{"map1":{"exp":21.7,"ot":0.132,"o":{"19.5":0.697,"20.5":0.596,"21.5":0.496,"22.5":0.382,"23.5":0.264}},"map2":{"exp":21.6,"ot":0.128,"o":{"19.5":0.69,"20.5":0.589,"21.5":0.493,"22.5":0.378,"23.5":0.262}}},"kp":[["Vexite",1,31.1,30.5,0.511],["nettik",1,30.2,29.5,0.518],["jks",1,28.9,28.5,0.505],["aliStair",1,28.1,27.5,0.512],["INS",1,27.7,27.5,0.489],["Senzu",2,30.5,30.5,0.482],["s1mple",2,30.4,30.5,0.475],["asap",2,27.7,27.5,0.489],["mzinho",2,27.4,27.5,0.474],["Magisk",2,25.4,25.5,0.474]],"km":"1-2"},{"match_id":"b135670","t":"2026-12-20T09:00Z","bo":3,"a":"Phantom","b":"Glitch","p":0.6152,"ev":"European Pro League Series 11","tier":"C","stars":0,"lan":false,"la":"TMB nicoodoz KEi Kylar Kunai","lb":"szejn shaiK rud smekk Brillo","tm":[["2.5",0.4553]],"trust":"A","why":"","elo":[1775,1629],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/phantom-esports-vs-glitch-20-12-2026","maps":[["nuke",0.447,0.64],["ancient",0.438,0.645],["inferno",0.412,0.538],["dust2",0.411,0.606],["mirage",0.362,0.541],["anubis",0.266,0.591],["cache",0.149,0.507]],"sc":[0.3496,0.2656,0.1897,0.1951],"rt":{"map1":{"exp":21.5,"ot":0.121,"o":{"19.5":0.685,"20.5":0.586,"21.5":0.485,"22.5":0.365,"23.5":0.248}},"map2":{"exp":21.5,"ot":0.118,"o":{"19.5":0.682,"20.5":0.584,"21.5":0.483,"22.5":0.363,"23.5":0.245}}},"kp":[["nicoodoz",1,32.5,32.5,0.48],["Kunai",1,30.4,30.5,0.474],["KEi",1,30.0,29.5,0.507],["Kylar",1,28.1,27.5,0.515],["TMB",1,27.3,26.5,0.527],["rud",2,29.9,29.5,0.502],["szejn",2,28.7,28.5,0.491],["smekk",2,28.6,28.5,0.486],["shaiK",2,26.9,26.5,0.502],["Brillo",2,24.8,24.5,0.498]],"km":"1-2","k":{"i":19,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec200400gltpha"},"e":"b"},{"match_id":"b135973","t":"2026-12-20T11:30Z","bo":3,"a":"The Chosen Few","b":"THE GRIT","p":0.5352,"ev":"United21 Season 60","tier":"C","stars":0,"lan":true,"la":"? ? tgN Jaex- edgyS","lb":"nesh Northwest ad0rfin yeezus kyrosawa","tm":[["2.5",0.4689]],"trust":"B","why":"lineups not announced; using each team's last lineup","elo":[1283,1226],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/the-chosen-few-vs-the-grit-20-12-2026","maps":[["mirage",0.457,0.484],["anubis",0.425,0.573],["dust2",0.422,0.519],["cache",0.411,0.501],["inferno",0.385,0.587],["nuke",0.242,0.531],["ancient",0.158,0.434]],"sc":[0.292,0.2432,0.2258,0.2391],"rt":{"map1":{"exp":21.6,"ot":0.128,"o":{"19.5":0.698,"20.5":0.597,"21.5":0.494,"22.5":0.374,"23.5":0.256}},"map2":{"exp":21.6,"ot":0.128,"o":{"19.5":0.696,"20.5":0.596,"21.5":0.494,"22.5":0.374,"23.5":0.256}}},"kp":[["Jaex-",1,31.2,30.5,0.519],["edgyS",1,30.3,29.5,0.523],["tgN",1,26.9,26.5,0.504],["nesh",2,33.6,33.5,0.485],["Northwest",2,29.1,28.5,0.513],["ad0rfin",2,27.9,27.5,0.505],["kyrosawa",2,27.3,26.5,0.525],["yeezus",2,24.0,23.5,0.507]],"km":"1-2"},{"match_id":"b135672","t":"2026-12-20T11:30Z","bo":3,"a":"NAVI Junior","b":"QUAZAR","p":0.3661,"ev":"European Pro League Series 11","tier":"C","stars":0,"lan":false,"la":"MahaR FAZERY skizzyee kodak Katkame","lb":"kaiori Porya gehji newt Ne1XXX","tm":[["2.5",0.4414]],"trust":"A","why":"","elo":[1592,1656],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/natus-vincere-junior-vs-quazar-20-12-2026","maps":[["mirage",0.664,0.408],["dust2",0.531,0.424],["nuke",0.514,0.31],["anubis",0.424,0.363],["cache",0.181,0.285],["inferno",0.138,0.369]],"sc":[0.1997,0.1664,0.275,0.3589],"rt":{"map1":{"exp":21.5,"ot":0.118,"o":{"19.5":0.677,"20.5":0.577,"21.5":0.477,"22.5":0.359,"23.5":0.242}},"map2":{"exp":21.5,"ot":0.118,"o":{"19.5":0.677,"20.5":0.577,"21.5":0.477,"22.5":0.359,"23.5":0.242}}},"kp":[["Katkame",1,30.1,29.5,0.508],["FAZERY",1,29.1,28.5,0.508],["MahaR",1,29.0,28.5,0.506],["skizzyee",1,27.4,27.5,0.476],["kodak",1,24.2,23.5,0.517],["gehji",2,32.2,31.5,0.52],["Ne1XXX",2,31.6,31.5,0.484],["kaiori",2,30.0,29.5,0.509],["Porya",2,28.4,28.5,0.475],["newt",2,27.6,27.5,0.485]],"km":"1-2","k":{"i":20,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec200630quanavij"}},{"match_id":"b136133","t":"2026-12-20T19:00Z","bo":3,"a":"DNK","b":"Haze","p":0.3962,"ev":"CCT Europe 2026 Contenders 12","tier":"C","stars":0,"lan":false,"la":"dethera t1er0 RamBLBi CoolezW MahaR","lb":"spirit Shady rikon XdENiSZERA rexxie","tm":[["2.5",0.4544]],"trust":"B","why":"lineups not announced; using each team's last lineup; roster from bo3.gg for Haze","elo":[1389,1508],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/dnk-vs-haze-20-12-2026","maps":[["dust2",0.606,0.403],["cache",0.482,0.451],["mirage",0.389,0.391],["inferno",0.308,0.456],["ancient",0.268,0.373],["anubis",0.258,0.43],["nuke",0.173,0.316]],"sc":[0.2085,0.1877,0.2667,0.337],"rt":{"map1":{"exp":21.5,"ot":0.123,"o":{"19.5":0.684,"20.5":0.585,"21.5":0.484,"22.5":0.366,"23.5":0.249}},"map2":{"exp":21.5,"ot":0.123,"o":{"19.5":0.684,"20.5":0.585,"21.5":0.484,"22.5":0.366,"23.5":0.248}}},"kp":[["CoolezW",1,31.1,30.5,0.51],["MahaR",1,30.0,29.5,0.505],["t1er0",1,27.7,27.5,0.491],["dethera",1,27.6,27.5,0.483],["RamBLBi",1,26.1,25.5,0.513],["spirit",2,30.5,30.5,0.481],["Shady",2,29.6,29.5,0.486],["rexxie",2,29.2,28.5,0.518],["XdENiSZERA",2,28.9,28.5,0.505],["rikon",2,27.6,27.5,0.486]],"km":"1-2","k":{"i":21,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec201400hazdnk"}}],"changelog":[{"at":1794700419,"version":12.4,"promoted":true,"note":"v12.4: data-driven pools. Teams are grouped by who plays whom over the past year (label propagation on the opponent graph, redone monthly, no results used), and each pool gets an offset fitted on the maps between pools. Pools drift like regions do, but along tiers too: after v12.3 the main European pool still won 5.8 pts more than predicted against other pools and North America's lower tier 8.8 pts less, while the region fix treated all North American teams alike. Map model only (chosen on the selection window). No-hindsight backtest vs v12.3: selection -0.00077 [-0.00119,-0.00035], confirmation -0.00076 [-0.00144,-0.00007], Kalshi -0.00110; with confirmed lineups -0.00077 / -0.00074 / -0.00111. Bot target set (307): gap to Kalshi +0.0094 -> +0.0055."},{"at":1794825175,"version":11,"promoted":false,"note":"kept champion","champion_logloss":0.6071365481279187,"best_logloss":0.6069854960882592,"champion_selection":0.6044285697784639,"champion_confirmation":0.6163701496212324,"best_selection":0.6041125069471576,"best_confirmation":0.6167817475349848,"eval_n":7307,"tried":[{"change":"k_team_new=60.0, cal=platt","logloss":0.6073150828968703,"selection":0.6046663547980411,"confirmation":0.6163466542658415},{"change":"rd_grow_day=8.0, k_tier=0.2","logloss":0.6072122680952723,"selection":0.6044970693402708,"confirmation":0.6164704895592178},{"change":"ewma_halflife_maps=15.0, k_map_spec=8.4","logloss":0.6077112020753417,"selection":0.6050251138257556,"confirmation":0.6168701632160543},{"change":"recency=0, k_map=21.0","logloss":0.6078832692114572,"selection":0.6049343726187021,"confirmation":0.6179383481185581},{"change":"k_map=35.0, rd_grow_day=2.0","logloss":0.6073467546263989,"selection":0.6047503739300641,"confirmation":0.6161998330417829},{"change":"mov_weight=0.25, k_team_new=60.0","logloss":0.6074425720241666,"selection":0.60460471788972,"confirmation":0.6171190209436739},{"change":"ewma_halflife_maps=37.5, inactivity_days=30.0","logloss":0.6069854960882592,"selection":0.6041125069471576,"confirmation":0.6167817475349848},{"change":"k_team_new=60.0, lgb.feature_fraction=0.6","logloss":0.6072244697525963,"selection":0.604404034893219,"confirmation":0.6168415228337553},{"change":"stat_opp_adj=1.0, rd_grow_day=8.0","logloss":0.6071878859900679,"selection":0.6044565075753433,"confirmation":0.6165012764808302},{"change":"init_team=1400.0, stat_opp_adj=0.5","logloss":0.607314805211424,"selection":0.6045918957340285,"confirmation":0.6165993185169671}]},{"at":1795429583,"version":12,"promoted":false,"note":"kept champion","champion_logloss":0.6081906399972549,"best_logloss":0.6078361233434123,"champion_selection":0.6022883178587568,"champion_confirmation":0.6304024109868409,"best_selection":0.6019172675168446,"best_confirmation":0.6301101143346192,"eval_n":7383,"tried":[{"change":"k_team=34.0, ewma_halflife_maps=37.5","logloss":0.6081618319984814,"selection":0.6021992252833059,"confirmation":0.6306004674627511},{"change":"rd_halflife_maps=9.0, k_team_new=60.0","logloss":0.6085772288423305,"selection":0.6026692411737165,"confirmation":0.6308103205010568},{"change":"lgb.n_estimators=250, k_tier=0.2","logloss":0.6085688093041033,"selection":0.6026815457224751,"confirmation":0.6307239115438698},{"change":"k_map=35.0, stat_opp_adj=0.5","logloss":0.6083428460111149,"selection":0.6025055040584851,"confirmation":0.6303100818883344},{"change":"init_tier_step=25.0, lgb.learning_rate=0.03","logloss":0.6081939790547707,"selection":0.6023050151501202,"confirmation":0.6303554799940138},{"change":"rd_match=308.0, blend=0.3","logloss":0.6087603459396538,"selection":0.6029484823401083,"confirmation":0.6306317010210405},{"change":"blend=0.5, k_map_spec=21.0","logloss":0.6083459601005777,"selection":0.6024433948650022,"confirmation":0.6305586459193596},{"change":"inactivity_days=90.0, init_tier_step=25.0","logloss":0.6078361233434123,"selection":0.6019172675168446,"confirmation":0.6301101143346192},{"change":"k_map_spec=8.4, k_map=21.0","logloss":0.6083811223628857,"selection":0.6024874735429975,"confirmation":0.630560253696052},{"change":"lgb.learning_rate=0.05, k_map=35.0","logloss":0.6081771118760084,"selection":0.6023416023912225,"confirmation":0.6301374517629479}]},{"at":1795618533,"version":12.5,"promoted":true,"note":"v12.5: missing lineups and player stats filled in. Where a match has no five or no player stats, they now come from per-player stats of the same match (bo3.gg, and FACEIT for ESEA), and FACEIT's per-map ratings feed the map engine on maps with none. Nothing tuned; same settings as v12.4."},{"at":1796035605,"version":13,"promoted":false,"note":"kept champion","champion_logloss":0.6075562994850943,"best_logloss":0.6071739004483306,"champion_selection":0.6002013989565086,"champion_confirmation":0.6363890744296029,"best_selection":0.5997352420980772,"best_confirmation":0.6363350238745907,"eval_n":7400,"tried":[{"change":"k_map=21.0, init_team=1300.0","logloss":0.6075607386727547,"selection":0.6002017011635725,"confirmation":0.6364097314614098},{"change":"k_tier=0.4, regress=0.05","logloss":0.6071739004483306,"selection":0.5997352420980772,"confirmation":0.6363350238745907},{"change":"inactivity_days=90.0, cal=platt","logloss":0.6074995474241931,"selection":0.600019437612157,"confirmation":0.6368231694001008},{"change":"cal=platt, lgb.num_leaves=31","logloss":0.6075978448421007,"selection":0.6001642021654465,"confirmation":0.6367393057606859},{"change":"k_map=35.0, recency=0","logloss":0.6076743505313656,"selection":0.6000948532262366,"confirmation":0.6373875926264729},{"change":"regress=0.25, blend=0.3","logloss":0.608645163799594,"selection":0.6012843935242916,"confirmation":0.6375009494001147},{"change":"k_player=33.6, k_team_new=100.0","logloss":0.6075671234024732,"selection":0.6001580880013463,"confirmation":0.6366121185654015},{"change":"rd_grow_day=8.0, k_map=35.0","logloss":0.6074922965993338,"selection":0.6000416077054272,"confirmation":0.6367005823164035},{"change":"recency=180, lgb.feature_fraction=0.6","logloss":0.6076161193387806,"selection":0.6002453917235849,"confirmation":0.6365109398302655},{"change":"k_team_new=100.0, blend=0.3","logloss":0.6083597802768151,"selection":0.6010013182023143,"confirmation":0.6372065172390871}]},{"at":1796638746,"version":14,"promoted":false,"note":"kept champion","champion_logloss":0.6121175743582054,"best_logloss":0.6117890149295828,"champion_selection":0.6042016859160166,"champion_confirmation":0.6422264945307806,"best_selection":0.6039700407991825,"best_confirmation":0.6415293112517175,"eval_n":7460,"tried":[{"change":"cal=platt, ewma_halflife_maps=15.0","logloss":0.6126743211521191,"selection":0.6047050064341684,"confirmation":0.6429864538236802},{"change":"mov_weight=0.75, rd_halflife_maps=24.0","logloss":0.611799857105327,"selection":0.6039967676422755,"confirmation":0.6414797344126322},{"change":"stat_opp_adj=1.0, recency=730","logloss":0.6126032797734235,"selection":0.604374629195997,"confirmation":0.6439018238563975},{"change":"init_tier_step=75.0, lgb.lambda_l2=5.0","logloss":0.6121730068650163,"selection":0.6043523695359319,"confirmation":0.6419196293395184},{"change":"rd_grow_day=8.0, regress=0.05","logloss":0.6117890149295828,"selection":0.6039700407991825,"confirmation":0.6415293112517175},{"change":"mov_weight=0.75, stat_opp_adj=0.0","logloss":0.6120404120250965,"selection":0.6041403942150326,"confirmation":0.6420889665673035},{"change":"rd_halflife_maps=18.0, rd_match=308.0","logloss":0.6121440680785434,"selection":0.6042365823046068,"confirmation":0.6422210278123772},{"change":"rd_halflife_maps=6.0, regress=0.05","logloss":0.6119484475110659,"selection":0.6040502718619097,"confirmation":0.6419899951991315},{"change":"ewma_halflife_maps=15.0, init_tier_step=100.0","logloss":0.6127488952066147,"selection":0.6050200818595091,"confirmation":0.6421462554392948},{"change":"regress=0.05, lgb.lambda_l2=5.0","logloss":0.6117860494540828,"selection":0.6039703782002888,"confirmation":0.6415137829351909}]},{"at":1797243587,"version":15,"promoted":false,"note":"kept champion","champion_logloss":0.6122337271633972,"best_logloss":0.6121594527156727,"champion_selection":0.6043860738631875,"champion_confirmation":0.6461007364385166,"best_selection":0.6042112189686752,"best_confirmation":0.6464605228232408,"eval_n":7277,"tried":[{"change":"recency=180, rd_grow_day=8.0","logloss":0.6121647047258257,"selection":0.6043339424937357,"confirmation":0.645958819603246},{"change":"cal=platt, rd_match=154.0","logloss":0.6125065858340416,"selection":0.604679972891765,"confirmation":0.6462827942072855},{"change":"lgb.learning_rate=0.03, k_team=46.0","logloss":0.6121787865429028,"selection":0.6043201322463557,"confirmation":0.6460932712645979},{"change":"stat_prior_maps=24.0, inactivity_days=30.0","logloss":0.6121594527156727,"selection":0.6042112189686752,"confirmation":0.6464605228232408},{"change":"k_team_new=60.0, lgb.learning_rate=0.02","logloss":0.6124452290357691,"selection":0.6046125238845821,"confirmation":0.6462230553373846},{"change":"lgb.num_leaves=7, rd_grow_day=8.0","logloss":0.6128254004556927,"selection":0.6049266986858488,"confirmation":0.6468878311536764},{"change":"k_map=35.0, k_map_spec=8.4","logloss":0.6122186326455369,"selection":0.6043759631602944,"confirmation":0.6460394292286116},{"change":"k_map=21.0, regress=0.25","logloss":0.6124553671550634,"selection":0.6045304055111299,"confirmation":0.6466310411640842},{"change":"k_team_new=100.0, rd_grow_day=2.0","logloss":0.6122815461437968,"selection":0.6044287813688005,"confirmation":0.6461458777428318},{"change":"k_player=20.4, cal=platt","logloss":0.612338751211777,"selection":0.604433853116685,"confirmation":0.6464279029970351}]},{"at":1797306484,"version":12.6,"promoted":true,"note":"v12.6: steadier pools. The monthly grouping of teams into pools by who plays whom is now run 16 times and averaged, so one random run no longer moves a top team's number by up to 18 points. Nothing tuned; same settings as v12.5."},{"at":1797362307,"version":12.7,"promoted":true,"note":"v12.7: separate teams kept apart. Smaller teams that share a base name with a bigger one (the Hungarian Spirit Esports and Spirit Academy under Team Spirit, academies and second teams under their main team) are now rated on their own results only. Nothing tuned; same settings as v12.6."},{"at":1797405005,"version":12.8,"promoted":true,"note":"v12.8: unfinished results left out. Some matches that never finished were in the training data as results: forfeits listed as best-of-3 \"1-0\" wins, Liquipedia export rows captured while a map was still being played (one at the PGL Major had the wrong winner), and maps recorded only part way or as forfeits. Those results and maps are now left out, and map scores that contradict their match's result (the other match of a same-day pair, a map listed twice) are dropped. No match winner changed. Nothing tuned; same model settings as v12.7. Backtest on the frozen Dec 14 data against v12.7, leak-free rows (log loss, negative = better): all tiers +0.0000 on the tuning window and -0.0001 on the held-out months; tier S -0.0004 / +0.0002 and Kalshi-quoted tier S +0.0007 (every interval includes 0; most of the tier S change is one match whose teams' map records were corrected)."},{"at":1797520052,"version":12.9,"promoted":true,"note":"v12.9: ratings fitted backwards. Every day all teams, and separately all players, are rated again at once from the maps of the last 18 months, older maps counting less, so an old result is weighed again once its opponent has shown how strong it really was (the running ratings never do that). Three gaps between the two sides from these fits (teams with a long memory, teams with a short memory, and the two fives' players) are new inputs of both models; each match gets the fit made at midnight UTC of its own day, from the maps played before it. Nothing tuned; same model settings as v12.8. The gaps' memory lengths and shrinkage were picked on the tuning window on Dec 14 and not changed since. Backtest on the frozen Dec 14 data against v12.8, full walk-forward, lineups as known before the start (log loss, negative = better): all tiers -0.0032 [-0.0041, -0.0022] on the tuning window (Jun 2025 - Sep 2026, 26,493 matches) and -0.0020 [-0.0039, -0.0001] on the held-out months (Oct 1 - Dec 14, 4,007 matches); held-out months by tier S -0.0047, A -0.0052, B -0.0005, C -0.0023 (each interval includes 0); Kalshi-quoted tier S +0.0008 [-0.0073, +0.0084] (n 164)."},{"at":1797550246,"version":"12.9+ls1","promoted":true,"note":"A correction layer (ls1) after the blend. The final chance now gets two small corrections: the first makes it more or less confident where the model has been over- or under-confident before (uncertain ratings, new fives, teams with little match history, LAN, North American and Oceanian pairings, CIS pairings, and by tier); the second adjusts for players who left a team's last five and for teams back from a long break. Its weights were fitted once on the matches before Dec 15 and stay frozen; the map model is not refitted (same settings as v12.9). Backtest on the frozen Dec 14 data against v12.9, full walk-forward, lineups as known before the start (log loss, negative = better): all tiers -0.0011 [-0.0018, -0.0004] on the tuning window (Jun 2025 - Sep 2026, 26,493 matches) and -0.0025 [-0.0047, -0.0003] on the held-out months (Oct 1 - Dec 14, 4,007 matches); held-out months by tier S -0.0015, A -0.0026, B -0.0010, C -0.0032 (each interval includes 0); Kalshi-quoted tier S +0.0008 [-0.0013, +0.0029] (n 164)."}],"status":{"matches":18289,"with_players":1,"first":1742657960,"last":1797447600,"results_backfill_done":false,"paused_until":1797734998.1979795,"bo3":{"matches":57172,"first":"2022-12-30","last":"2026-12-19","parsed":33099,"with_stats":33063,"list_done":true,"upcoming":58},"merged":{"matches":74146,"with_players":43985,"linked":16365,"bo3_only":40531}},"teams":[{"team":"FURIA","elo":2337,"n":336,"form":"WWWWW","mom":75},{"team":"MOUZ","elo":2204,"n":305,"form":"LWWLL","mom":-66},{"team":"Vitality","elo":2199,"n":287,"form":"LWWWL","mom":-23},{"team":"Natus Vincere","elo":2189,"n":285,"form":"WWWWL","mom":46},{"team":"Spirit","elo":2179,"n":300,"form":"WLLWL","mom":-22},{"team":"FUT","elo":2169,"n":140,"form":"WWWWL","mom":85},{"team":"G2","elo":2093,"n":319,"form":"WWWLW","mom":158},{"team":"1w Team","elo":2087,"n":525,"form":"LWWLL","mom":110},{"team":"The MongolZ","elo":2060,"n":348,"form":"WLWLL","mom":-41},{"team":"Falcons","elo":2055,"n":307,"form":"LWLLL","mom":-68},{"team":"Aurora","elo":2050,"n":501,"form":"LLWWL","mom":-27},{"team":"BetBoom","elo":2049,"n":370,"form":"LLLWL","mom":-50},{"team":"Ninjas in Pyjamas","elo":2043,"n":389,"form":"WWLWL","mom":102},{"team":"Nemiga","elo":2020,"n":499,"form":"WWLLL","mom":-72},{"team":"FlyQuest","elo":1994,"n":198,"form":"WWWLW","mom":27},{"team":"magic","elo":1993,"n":117,"form":"WWWWL","mom":73},{"team":"fnatic","elo":1991,"n":430,"form":"WWLWW","mom":20},{"team":"100 Thieves","elo":1978,"n":120,"form":"WWLLL","mom":-12},{"team":"Astralis","elo":1962,"n":309,"form":"LWLLL","mom":3},{"team":"HEROIC","elo":1945,"n":351,"form":"LWWWW","mom":-5},{"team":"PARIVISION","elo":1941,"n":357,"form":"WLLWL","mom":0},{"team":"BIG","elo":1938,"n":417,"form":"WWWWW","mom":81},{"team":"Legacy","elo":1933,"n":356,"form":"LWLWL","mom":19},{"team":"MIBR","elo":1911,"n":399,"form":"WLLWL","mom":-22},{"team":"HOTU","elo":1908,"n":439,"form":"LWWWL","mom":-17},{"team":"Virtus.pro","elo":1907,"n":264,"form":"WWWWL","mom":11},{"team":"B8","elo":1890,"n":478,"form":"WWWLW","mom":29},{"team":"Liquid","elo":1882,"n":309,"form":"WLWLL","mom":-45},{"team":"9z","elo":1866,"n":375,"form":"LLWLW","mom":-19},{"team":"Voca","elo":1864,"n":133,"form":"LWWWW","mom":59}],"kalshi":{"ok":true,"matched":18,"at":1797695137},"grades":{"from":"2026-11-09T19:00Z","to":"2026-12-19T13:00Z","A":{"n":470,"fav":0.634,"ll":0.616},"B":{"n":758,"fav":0.636,"ll":0.633},"C":{"n":145,"fav":0.683,"ll":0.5907}},"edges":{"ok":true,"at":1797695059,"n":3,"minEdge":0.08,"minDollars":50}};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pct = (p) => Math.round(p * 100) + "%";
+const fmt3 = (x) => x == null ? "–" : x.toFixed(3);
+const american = (p) => p >= 0.5 ? "−" + Math.round(100 * p / (1 - p)) : "+" + Math.round(100 * (1 - p) / p);
+const dfmt = (unix, opts) => new Date(unix * 1000).toLocaleString(undefined, opts);
+// Live status from live.json (bo3.gg, checked every 5 min): planned start times are often off
+// (Stake Ranked starts "after the previous match"), so a live match shows LIVE whatever its listed time,
+// and a finished one drops off the slate.
+let LIVE = {};
+const ALLP = D.predictions || [];
+const tPlan = (r) => Date.parse(r.t.replace("Z", ":00Z")) / 1000;
+const tOf = (r) => {
+  const l = LIVE[r.match_id];
+  if (!l || l.st !== "live") return tPlan(r);
+  const now = Date.now() / 1000, s = Math.min(l.s || now, now - 60);
+  return s > now - 3 * 3600 + 120 ? s : now - 60;   // real start when recent, else "just now" so it still reads LIVE
+};
+const TIER = { S: 0, A: 1, B: 2, C: 3 };
+const mult = (p) => (1 / p).toFixed(2) + "x";   // fair payout per $1 staked, the way Kalshi shows its own prices
+
+// Matches Kalshi lists (r.k, from Kalshi's public match list: names and order only) keep Kalshi's team order.
+function orient(r) {
+  if (!r || !r.k || !r.k.f) return r;
+  const sw = (x) => Array.isArray(x) && x.length === 2 ? [x[1], x[0]] : x;
+  return { ...r, a: r.b, b: r.a, p: 1 - r.p, la: r.lb, lb: r.la, elo: sw(r.elo), rank: sw(r.rank), e: r.e === "a" ? "b" : r.e === "b" ? "a" : r.e,
+    maps: (r.maps || []).map((m) => [m[0], m[1], 1 - m[2]]),
+    sc: r.sc && r.sc.length === 4 ? [r.sc[3], r.sc[2], r.sc[1], r.sc[0]] : r.sc,
+    kp: (r.kp || []).map((x) => [x[0], x[1] === 1 ? 2 : 1, x[2], x[3], x[4]]) };
+}
+
+const GRADES = {
+  A: ["Full information", "Both lineups are announced and every player has 10+ maps on record, so the number uses everything the model knows."],
+  B: ["Partial information", "Either the lineups are not announced yet (each team's last lineup is used), or some players have under 10 maps on record."],
+  C: ["Limited information", "No lineup data for at least one team, so the number leans on team results alone."],
+};
+const gradeWhy = (r) => {
+  const g = GRADES[r.trust];
+  return `<div class="whyx" hidden><span><b>Grade ${esc(r.trust)}: ${g ? g[0].toLowerCase() : ""}.</b> ${g ? esc(g[1]) : ""}</span>` +
+    `${r.why ? `<span>This match: ${esc(r.why)}.</span>` : ""}<a href="#grades">How grades work ↓</a></div>`;
+};
+
+function until(t) {
+  const d = t * 1000 - Date.now();
+  if (d <= 0) return d > -3 * 3600e3 ? ["LIVE", true] : ["started", false];
+  const m = Math.round(d / 60000);
+  if (m < 60) return ["in " + m + "m", false];
+  const h = Math.floor(m / 60);
+  if (h < 24) return ["in " + h + "h " + (m % 60) + "m", false];
+  return ["in " + Math.floor(h / 24) + "d " + (h % 24) + "h", false];
+}
+function cdHTML(t, cls) { const [s, live] = until(t); return `<span class="${cls} cd${live ? " live" : ""}" data-t="${t}">${s}</span>`; }
+function tick() {
+  document.querySelectorAll("[data-t]").forEach((el) => {
+    const [s, live] = until(+el.dataset.t);
+    el.textContent = el.classList.contains("f-cd") ? (live ? "LIVE NOW" : s === "started" ? "Started" : "Starts " + s) : s;
+    el.classList.toggle("live", live);
+  });
+}
+
+function topbar() {
+  const m = D.meta, s = D.status;
+  const paused = s.paused_until && s.paused_until * 1000 > Date.now();
+  $("pills").innerHTML =
+    `<span class="pill"><span class="dot${paused ? " warn" : ""}"></span>${paused ? "HLTV paused us · retry " + dfmt(s.paused_until, { hour: "numeric", minute: "2-digit" }) : "Reading HLTV"}</span>` +
+    (s.bo3 ? `<span class="pill"><span class="dot"></span>Reading bo3.gg${s.bo3.list_done ? "" : " · backfilling"}</span>` : "") +
+    `<span class="pill">model v${esc(m.version)} · trained ${dfmt(m.trained_at, { month: "short", day: "numeric" })}</span>` +
+    `<span class="pill">${esc(m.rows.toLocaleString())} matches</span>`;
+}
+
+function featured() {
+  const P = (D.predictions || []).filter((r) => tOf(r) * 1000 > Date.now() - 3 * 3600e3);
+  if (!P.length) { $("feat").innerHTML = `<div class="glow"></div><span class="label">Featured match</span><div class="empty">No upcoming matches with both teams decided right now. The worker checks HLTV's schedule every 3 hours.</div>`; return; }
+  const r = orient(P.slice().sort((x, y) => (TIER[x.tier] ?? 9) - (TIER[y.tier] ?? 9) || (y.stars || 0) - (x.stars || 0) || tOf(x) - tOf(y))[0]);
+  const t = tOf(r), [cd, live] = until(t);
+  const ou = r.tm && r.tm.length ? `<span>Over 2.5 maps <b>${pct(r.tm[0][1])}</b></span>` : "";
+  const sc = r.sc && r.sc.length === 4 ? `<span title="Exact map score for ${esc(r.a)}">2-0 <b>${pct(r.sc[0])}</b> · 2-1 <b>${pct(r.sc[1])}</b> · 1-2 <b>${pct(r.sc[2])}</b> · 0-2 <b>${pct(r.sc[3])}</b></span>` : "";
+  const rk = (i) => r.rank && r.rank[i] ? "#" + r.rank[i] + " · " : "";
+  $("feat").innerHTML = `<div class="glow"></div>
+    <div class="f-top"><span class="label">Featured</span><span class="tier ${esc(r.tier)}">${esc(r.tier)}</span><span class="tag">Bo${esc(r.bo)}</span>${r.lan ? '<span class="tag lan">LAN</span>' : ""}<span class="ev">${esc(r.ev)}</span></div>
+    <div class="f-match">
+      <div class="f-team a"><span class="nm">${esc(r.a)}</span><span class="meta">${rk(0)}Elo ${r.elo ? r.elo[0] : "–"} · ${american(r.p)}</span></div>
+      <div class="f-mid">
+        <div class="f-pcts"><span class="a">${Math.round(r.p * 100)}<small>%</small></span><span class="vs">VS</span><span class="b">${100 - Math.round(r.p * 100)}<small>%</small></span></div>
+        <span class="f-cd${live ? " live" : ""}" data-t="${t}">${live ? "LIVE NOW" : cd === "started" ? "Started" : "Starts " + cd}</span>
+      </div>
+      <div class="f-team b"><span class="nm">${esc(r.b)}</span><span class="meta">${american(1 - r.p)} · Elo ${r.elo ? r.elo[1] : "–"}${r.rank && r.rank[1] ? " · #" + r.rank[1] : ""}</span></div>
+    </div>
+    <div class="splitbar"><i class="a" style="width:${(r.p * 100).toFixed(1)}%"></i><i class="b" style="width:${((1 - r.p) * 100).toFixed(1)}%"></i></div>
+    ${mapsHTML(r)}
+    <div class="f-foot"><span>${dfmt(t, { weekday: "long", hour: "numeric", minute: "2-digit" })}</span>${ou}${sc}<a class="grade ${esc(r.trust)}" href="#grades">grade ${esc(r.trust)}</a><span>${esc(r.why)}</span>${r.k ? `<a class="klink" href="${esc(r.k.u)}" target="_blank" rel="noopener">Kalshi ↗</a>` : ""}<a href="${esc(r.url)}" target="_blank" rel="noopener">${r.src === "bo3" ? "bo3.gg" : "HLTV"} ↗</a></div>`;
+}
+
+function tiles() {
+  const s = D.status, bt = D.metrics.backtest || {}, live = D.metrics.live;
+  const mg = s.merged || { matches: s.matches, with_players: s.with_players, linked: 0, bo3_only: 0 };
+  const share = mg.matches ? mg.with_players / mg.matches : 0;
+  const w = (D.metrics.benchmark || {})["with closing market"];
+  const b3 = s.bo3;
+  $("tiles").innerHTML = `
+    <div class="tile hud"><span class="label">Matches on file</span><span class="big">${mg.matches.toLocaleString()}</span>
+      <span class="sub">HLTV ${s.matches.toLocaleString()}${mg.bo3_only ? " · bo3.gg only " + mg.bo3_only.toLocaleString() : ""}${b3 && !b3.list_done ? " · backfilling to 2023" : ""}</span></div>
+    <div class="tile hud"><span class="label">With player data</span><span class="big">${(share * 100).toFixed(share < .1 && share > 0 ? 1 : 0)}%</span>
+      <div class="meter"><i style="width:${Math.max(share * 100, 0.8).toFixed(1)}%"></i></div>
+      <span class="sub">${mg.with_players.toLocaleString()} matches with player stats${b3 ? " · bo3.gg " + b3.with_stats.toLocaleString() + " of " + b3.parsed.toLocaleString() : ""}</span></div>
+    <div class="tile hud"><span class="label">Backtest log loss</span><span class="big" style="color:var(--ct)">${fmt3(bt.logloss)}</span>
+      <span class="sub">${(bt.n || 0).toLocaleString()} held-out · Elo alone ${fmt3(bt.elo_logloss)}${bt.acc ? " · " + pct(bt.acc) + " picks right" : ""}</span></div>
+    <div class="tile hud"><span class="label">${live ? "Live record" : "Vs closing market"}</span><span class="big" style="color:var(--t)">${live ? fmt3(live.logloss) : w ? (w.mine - w.market >= 0 ? "+" : "−") + Math.abs(w.mine - w.market).toFixed(3) : "–"}</span>
+      <span class="sub">${live ? live.n + " graded · " + pct(live.acc) + " favourites won" : w ? "log-loss gap on " + w.n + " matches · lower is better" : "Grading starts as logged matches finish"}</span></div>`;
+}
+
+// Two filter groups that combine: tiers (pick any, none = all) and one view.
+const KALSHI_ON = !!(D.kalshi && D.kalshi.ok);
+if (!KALSHI_ON) { const kn = document.getElementById("kalshi-note"); if (kn) kn.hidden = true; }   // no listing this build: no Kalshi sentence
+// Edge flags (r.e = "a" / "b"), from the alert bot's private Kalshi board: the side only, until the match starts.
+const EDGES = D.edges && D.edges.ok ? D.edges : null;
+const hasEdge = (r) => !!(EDGES && r.e && tOf(r) * 1000 > Date.now());
+const FILTERS = [
+  ["all", "All", () => true],
+  ...(EDGES ? [["edges", "Edges", hasEdge]] : []),
+  ...(KALSHI_ON ? [["kalshi", "On Kalshi", (r) => !!r.k]] : []),
+  ["bo3", "Bo3+", (r) => r.bo >= 3],
+  ["lan", "LAN", (r) => r.lan],
+  ["lineups", "Lineups in", (r) => r.trust === "A" || (r.trust === "B" && !/not announced/.test(r.why || ""))],
+];
+const TIERS = ["S", "A", "B", "C"];
+let filt = "all", tiers = new Set();
+try {
+  filt = localStorage.getItem("cl-filter") || "all";
+  tiers = new Set((localStorage.getItem("cl-tiers") || "").split(",").filter((t) => TIERS.includes(t)));
+} catch (e) {}
+if (!FILTERS.some((f) => f[0] === filt)) filt = "all";
+const inTier = (r) => !tiers.size || tiers.has(r.tier);
+const inView = (r) => FILTERS.find((x) => x[0] === filt)[2](r);
+const save = () => { try { localStorage.setItem("cl-filter", filt); localStorage.setItem("cl-tiers", [...tiers].join(",")); } catch (err) {} };
+
+function filters() {
+  const P = D.predictions || [];
+  const tierBtn = (t) => `<button type="button" class="tb ${t}" data-tier="${t}" aria-pressed="${tiers.has(t)}">${t}<span>${P.filter((r) => r.tier === t && inView(r)).length}</span></button>`;
+  $("filters").innerHTML =
+    `<div class="fgroup" role="group" aria-label="Tier"><span class="label">Tier</span>` +
+      `<button type="button" class="tb" data-tier="" aria-pressed="${!tiers.size}">All</button>${TIERS.map(tierBtn).join("")}</div>` +
+    `<div class="fgroup" role="group" aria-label="Show"><span class="label">Show</span>` +
+      FILTERS.map(([k, n, f]) => `<button type="button" data-k="${k}" aria-pressed="${k === filt}">${n}<span>${P.filter((r) => f(r) && inTier(r)).length}</span></button>`).join("") + `</div>`;
+  $("filters").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.tier !== undefined) {
+      const t = b.dataset.tier;
+      if (!t) tiers.clear(); else if (tiers.has(t)) tiers.delete(t); else tiers.add(t);
+      if (tiers.size === TIERS.length) tiers.clear();
+    } else filt = b.dataset.k;
+    save(); filters(); slate();
+  };
+}
+
+// map model (v11): the likeliest maps, team a's chance on each, and how likely each is to be played
+const mapsHTML = (r) => r.maps && r.maps.length ? `<div class="maps" title="Map by map: ${esc(r.a)}'s chance on each map, and the chance the map gets played (from both teams' veto habits)">${r.maps.slice(0, 3).map((m) => `<span>${esc(String(m[0]).charAt(0).toUpperCase() + String(m[0]).slice(1))} <b>${pct(m[2])}</b> <i>· ${Math.round(m[1] * 100)}% played</i></span>`).join("")}</div>` : "";
+
+// props (v11.1): round totals of maps 1-2 and player kills, priced by the map model
+const propsHTML = (r) => {
+  const rt = r.rt || {}, kp = r.kp || [];
+  if (!Object.keys(rt).length && !kp.length) return "";
+  const tot = Object.entries(rt).map(([k, v]) => `<span>${k === "map1" ? "Map 1" : "Map 2"}: <b>${v.exp}</b> rounds expected · over 21.5 <b>${pct(v.o["21.5"])}</b> · overtime <b>${pct(v.ot)}</b></span>`).join("");
+  const row = (x) => `<span>${esc(x[0])}</span><span>${x[2]}</span><span>o${x[3]}</span><b>${pct(x[4])}</b>`;
+  const team = (side, name) => kp.filter((x) => x[1] === side).map(row).join("");
+  const kills = kp.length ? `<div class="pt"><span class="h">Kills, maps ${esc(r.km || "1-2")}</span><span class="h">exp</span><span class="h">line</span><span class="h">over</span>${team(1)}${team(2)}</div>` : "";
+  return `<details class="props"><summary>Props: round totals and player kills</summary><div class="rt">${tot}</div>${kills}</details>`;
+};
+
+function card(r0) {
+  const r = orient(r0), t = tOf(r), favA = r.p >= 0.5, kv = filt === "kalshi" || filt === "edges";
+  const ou = r.tm && r.tm.length ? `<span>O 2.5 maps <b>${pct(r.tm[0][1])}</b></span>` : "";
+  const flag = (side) => hasEdge(r) && r.e === side ? `<span class="edge" title="Kalshi's price on this team was at least ${Math.round(EDGES.minEdge * 100)} points under our fair price after fees, with $${EDGES.minDollars}+ available, at ${dfmt(EDGES.at, { hour: "numeric", minute: "2-digit" })}">edge</span>` : "";
+  const meta = (i, p) => `${r.rank && r.rank[i] ? "#" + r.rank[i] + " · " : ""}${kv ? "fair " + mult(p) : american(p)}${r.elo ? " · " + r.elo[i] : ""}${flag(i ? "b" : "a")}`;
+  const lu = r.la || r.lb ? `<div class="lineup" title="${esc(r.la)} vs ${esc(r.lb)}">${esc(r.la || "lineup not announced")} — ${esc(r.lb || "lineup not announced")}</div>` : "";
+  return `<article class="card hud${hasEdge(r) ? " has-edge" : ""}">
+    <div class="c-top"><span class="time">${dfmt(t, { hour: "numeric", minute: "2-digit" })}</span>${cdHTML(t, "")}<span class="sp"></span><span class="tag">Bo${esc(r.bo)}</span>${r.lan ? '<span class="tag lan">LAN</span>' : ""}<span class="tier ${esc(r.tier)}" title="tier ${esc(r.tier)}">${esc(r.tier)}</span></div>
+    <div class="c-ev" title="${esc(r.ev)}">${esc(r.ev)}</div>
+    <div class="row a${favA ? " fav" : ""}"><div style="min-width:0"><span class="nm">${esc(r.a)}</span><span class="meta">${meta(0, r.p)}</span></div><span class="pc">${pct(r.p)}</span></div>
+    <div class="splitbar"><i class="a" style="width:${(r.p * 100).toFixed(1)}%"></i><i class="b" style="width:${((1 - r.p) * 100).toFixed(1)}%"></i></div>
+    <div class="row b${favA ? "" : " fav"}"><div style="min-width:0"><span class="nm">${esc(r.b)}</span><span class="meta">${meta(1, 1 - r.p)}</span></div><span class="pc">${pct(1 - r.p)}</span></div>
+    ${lu}
+    ${mapsHTML(r)}
+    ${propsHTML(r)}
+    <div class="c-foot">${ou}<button type="button" class="grade ${esc(r.trust)}" aria-expanded="false">grade ${esc(r.trust)}</button><span class="sp"></span>${r.k ? `<a class="klink" href="${esc(r.k.u)}" target="_blank" rel="noopener">Kalshi ↗</a>` : ""}<a href="${esc(r.url)}" target="_blank" rel="noopener">${r.src === "bo3" ? "bo3.gg" : "HLTV"} ↗</a></div>
+    ${gradeWhy(r)}
+  </article>`;
+}
+
+// soonest first; matches at the same time in Kalshi's list order, then by tier
+const kIdx = (r) => r.k ? r.k.i : 1e6;
+const ordered = (P) => P.slice().sort((a, b) => tOf(a) - tOf(b) || kIdx(a) - kIdx(b) || (TIER[a.tier] ?? 9) - (TIER[b.tier] ?? 9));
+
+function slate() {
+  const P = ordered((D.predictions || []).filter((r) => inView(r) && inTier(r)));
+  if (!P.length) { $("slate").innerHTML = `<div class="hud empty">${filt === "edges" ? `No edges under these filters at the bot's last Kalshi check (${dfmt(EDGES.at, { hour: "numeric", minute: "2-digit" })}).` : (D.predictions || []).length ? "No matches under these filters." : "No upcoming matches with both teams decided right now. The worker checks HLTV's schedule every 3 hours."}</div>`; return; }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const groups = new Map();
+  for (const r of P) {
+    const d = new Date(tOf(r) * 1000); d.setHours(0, 0, 0, 0);
+    const diff = Math.round((d - today) / 864e5);
+    const key = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  const note = filt === "edges" ? `<p class="edgenote"><b>Edge</b> marks the team whose cheapest Kalshi price, fee included, was at least ${Math.round(EDGES.minEdge * 100)} points under our fair price, with at least $${EDGES.minDollars} buyable there, when the alert bot last read Kalshi's order books (${dfmt(EDGES.at, { weekday: "short", hour: "numeric", minute: "2-digit" })}). Prices move, so check Kalshi before betting. Only the side is shown here, never Kalshi's price.</p>` : "";
+  $("slate").innerHTML = note + `<div style="display:grid;gap:22px">` + [...groups].map(([k, rs]) =>
+    `<div class="day"><div class="dayhead"><b>${esc(k)}</b><span class="label">${rs.length} match${rs.length > 1 ? "es" : ""}</span></div><div class="cards">${rs.map(card).join("")}</div></div>`).join("") + `</div>`;
+}
+// a card's grade button opens (and closes) its plain-words reason
+$("slate").addEventListener("click", (e) => {
+  const b = e.target.closest("button.grade"); if (!b) return;
+  const box = b.closest(".card").querySelector(".whyx"); if (!box) return;
+  const open = box.hidden; box.hidden = !open; b.setAttribute("aria-expanded", String(open));
+});
+
+function grades() {
+  const G = D.grades || {};
+  $("gradegrid").innerHTML = ["A", "B", "C"].map((g) => {
+    const s = G[g], [name, what] = GRADES[g];
+    return `<div class="gcard hud"><div class="gh"><span class="gl ${g}">${g}</span><span class="gn">${name}</span></div><p>${esc(what)}</p>` +
+      `<span class="gs">${s ? `Live record: ${s.n} match${s.n === 1 ? "" : "es"} · favourite won ${pct(s.fav)} · log loss ${fmt3(s.ll)}` : "Live record: none graded yet"}</span></div>`;
+  }).join("");
+  const n = ["A", "B", "C"].reduce((a, g) => a + (G[g] ? G[g].n : 0), 0);
+  $("gradenote").textContent = n
+    ? `The live record is the last number we published before each match started, graded once it finished (${G.from ? G.from.slice(5, 10).replace("-", "/") : ""} to ${G.to ? G.to.slice(5, 10).replace("-", "/") : ""}, ${n} matches). That is still too few to compare grades: with samples this small the differences between them are mostly luck, and lopsided matches, which are easier to call, fall in every grade.`
+    : "";
+}
+
+function scorecard() {
+  const b = D.metrics.benchmark || {};
+  const w = b["with closing market"];
+  if (!w) { $("vs").innerHTML = `<h3>Head to head</h3><p class="note">No matches in common with the bot history yet.</p>`; $("tiers").innerHTML = ""; return; }
+  const rows = [["This model", w.mine, "linear-gradient(90deg,var(--ct-deep),var(--ct))", true], ["Friend's model", w.friend, "var(--line-2)", false], ["Closing market", w.market, "linear-gradient(90deg,var(--t-deep),var(--t))", false]];
+  const lo = 0.55, hi = 0.70;
+  const gap = w.mine - w.friend;
+  $("vs").innerHTML = `<div class="sechead"><h3>Head to head</h3><span class="label">${w.n} matches priced by all three</span></div>` +
+    rows.map(([n, v, c, me]) => `<div class="vsrow${me ? " me" : ""}"><span class="name">${n}</span><div class="track"><i style="width:${Math.max(2, Math.min(100, (v - lo) / (hi - lo) * 100)).toFixed(1)}%;background:${c}"></i></div><span class="v">${fmt3(v)}</span></div>`).join("") +
+    `<div class="callout"><b>${gap <= 0 ? "AHEAD" : "+" + gap.toFixed(3)}</b><span>${gap <= 0 ? "This model beats the friend's model on these matches." : "behind the friend's model on these matches."}</span></div>` +
+    `<p class="note">Bars start at 0.55. ${b.matched ? b.matched + " of the bot's graded matches are on HLTV; the rest (mostly ESEA Advanced and small leagues) are not." : ""}</p>`;
+  const tiers = ["tier S", "tier A", "tier B", "tier C", "over2.5"].filter((k) => b[k]);
+  const best = (o) => Math.min(...[o.mine, o.friend, o.market].filter((x) => x != null));
+  $("tiers").innerHTML = `<div class="sechead"><h3>By segment</h3><span class="label">best in green</span></div><div class="scroll"><table><thead><tr><th>Segment</th><th class="r">n</th><th class="r">Mine</th><th class="r">Friend</th><th class="r">Market</th></tr></thead><tbody>` +
+    tiers.map((k) => { const o = b[k], m = best(o), c = (v) => v != null && v === m ? " best" : "";
+      return `<tr><td>${k === "over2.5" ? "Over/under 2.5 maps" : "Tier " + k.slice(5)}</td><td class="r num">${o.n}</td><td class="r num${c(o.mine)}">${fmt3(o.mine)}</td><td class="r num${c(o.friend)}">${fmt3(o.friend)}</td><td class="r num${c(o.market)}">${o.market != null ? fmt3(o.market) : "–"}</td></tr>`; }).join("") +
+    `</tbody></table></div>` + pmTable();
+}
+
+// second market scoreboard: Polymarket's closing price on the matches we can pair (log loss only)
+function pmTable() {
+  const pm = D.metrics.polymarket || {};
+  if (!pm.n || !pm.all) return "";
+  const rows = [["All paired matches", pm.n, pm.all], ["Volume under $5k", pm.volume_under_5k && pm.volume_under_5k.n, pm.volume_under_5k],
+                ["Volume $5k-50k", pm.volume_5k_50k && pm.volume_5k_50k.n, pm.volume_5k_50k], ["Volume over $50k", pm.volume_over_50k && pm.volume_over_50k.n, pm.volume_over_50k]].filter((r) => r[2]);
+  return `<div class="sechead" style="margin-top:18px"><h3>Against Polymarket</h3><span class="label">closing price, log loss, lower is better</span></div><div class="scroll"><table><thead><tr><th>Matches</th><th class="r">n</th><th class="r">Mine</th><th class="r">Polymarket</th></tr></thead><tbody>` +
+    rows.map(([n, k, o]) => { const m = Math.min(o.mine, o.market), c = (v) => v === m ? " best" : "";
+      return `<tr><td>${n}</td><td class="r num">${k}</td><td class="r num${c(o.mine)}">${fmt3(o.mine)}</td><td class="r num${c(o.market)}">${fmt3(o.market)}</td></tr>`; }).join("") +
+    `</tbody></table></div><p class="note">Newest 120 days the model was not trained on. Polymarket prices are a scoreboard only, never an input.</p>`;
+}
+
+function lineChart() {
+  const M = D.metrics.by_month || [];
+  if (!M.length) { $("months").innerHTML = `<p class="note">No months scored yet.</p>`; return; }
+  const W = 480, H = 230, L = 44, R = 14, T = 14, B = 30;
+  const vals = M.flatMap((m) => [m.logloss, m.elo_logloss]);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  lo = Math.floor((lo - 0.005) * 100) / 100; hi = Math.ceil((hi + 0.005) * 100) / 100;
+  const x = (i) => L + (M.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (M.length - 1));
+  const y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
+  const ticks = []; for (let v = lo; v <= hi + 1e-9; v += 0.01) ticks.push(+v.toFixed(2));
+  const step = Math.ceil(ticks.length / 6);
+  const pts = (k) => M.map((m, i) => [x(i), y(m[k])]);
+  const path = (k) => pts(k).map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("");
+  const area = path("logloss") + `L${x(M.length - 1).toFixed(1)},${H - B}L${x(0).toFixed(1)},${H - B}Z`;
+  $("months").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Monthly log loss, model versus Elo">
+    <defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--ct)" stop-opacity=".35"/><stop offset="1" stop-color="var(--ct)" stop-opacity="0"/></linearGradient>
+      <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    ${ticks.filter((_, i) => i % step === 0).map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${v.toFixed(2)}</text>`).join("")}
+    ${M.map((m, i) => `<text x="${x(i)}" y="${H - 10}" text-anchor="middle">${m.month.slice(2).replace("-", "/")}</text>`).join("")}
+    ${M.length > 1 ? `<path d="${area}" fill="url(#ga)"/>` : ""}
+    <path d="${path("elo_logloss")}" fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="${path("logloss")}" fill="none" stroke="var(--ct)" stroke-width="2.4" filter="url(#glow)"/>
+    ${M.map((m, i) => `<circle cx="${x(i)}" cy="${y(m.logloss)}" r="${i === M.length - 1 ? 4.5 : 3}" fill="var(--bg)" stroke="var(--ct)" stroke-width="2"><title>${m.month}: ${m.logloss.toFixed(3)} vs Elo ${m.elo_logloss.toFixed(3)} (${m.n} matches)</title></circle>`).join("")}
+  </svg><div class="legend"><span><i style="background:var(--ct)"></i>model</span><span><i style="background:var(--dim)"></i>Elo only</span></div>`;
+}
+
+function calibChart() {
+  const C = D.metrics.calibration || [];
+  if (!C.length) { $("calib").innerHTML = `<p class="note">Not enough matches yet.</p>`; return; }
+  const S = 260, P = 32;
+  const s = (v) => P + v * (S - 2 * P);
+  const maxN = Math.max(...C.map((c) => c.n));
+  $("calib").innerHTML = `<svg viewBox="0 0 ${S} ${S}" width="100%" style="max-width:360px;justify-self:center;display:block;margin:0 auto" role="img" aria-label="Calibration: predicted versus actual win rate">
+    ${[0, .25, .5, .75, 1].map((v) => `<line x1="${s(v)}" x2="${s(v)}" y1="${S - s(0)}" y2="${S - s(1)}" stroke="var(--line)"/><line y1="${S - s(v)}" y2="${S - s(v)}" x1="${s(0)}" x2="${s(1)}" stroke="var(--line)"/><text x="${s(v)}" y="${S - 12}" text-anchor="middle">${pct(v)}</text><text x="${P - 6}" y="${S - s(v) + 3}" text-anchor="end">${pct(v)}</text>`).join("")}
+    <line x1="${s(0)}" y1="${S - s(0)}" x2="${s(1)}" y2="${S - s(1)}" stroke="var(--t)" stroke-opacity=".6" stroke-dasharray="4 4"/>
+    ${C.map((c) => `<circle cx="${s(c.pred)}" cy="${S - s(c.actual)}" r="${(3 + 7 * Math.sqrt(c.n / maxN)).toFixed(1)}" fill="var(--ct)" fill-opacity=".35" stroke="var(--ct)" stroke-width="1.5"><title>predicted ${pct(c.pred)}, won ${pct(c.actual)} of ${c.n}</title></circle>`).join("")}
+  </svg><div class="legend"><span>Across: predicted chance · Up: how often it happened</span></div>`;
+}
+
+function changelog() {
+  const L = (D.changelog || []).slice().reverse();
+  $("log").innerHTML = L.length ? L.map((e) => {
+    if (e.champion_logloss == null || e.best_logloss == null || !e.tried) {   // a model release, not a weekly challenger round
+      const note = String(e.note || "").replace(/^v[\d.]+:\s*/, "");
+      const cut = note.indexOf(". "), first = cut > 0 ? note.slice(0, cut + 1) : note;
+      return `<div class="ev"><span class="pin${e.promoted === false ? "" : " up"}"></span>
+      <div class="what"><div><span class="num">v${esc(e.version)}</span> · <span class="label">${dfmt(e.at, { month: "short", day: "numeric" })}</span></div>
+      <div><b>New version</b>${first ? ": " + esc(first.length > 220 ? first.slice(0, 217) + "…" : first) : ""}</div></div></div>`;
+    }
+    const gain = e.champion_logloss - e.best_logloss;
+    return `<div class="ev"><span class="pin${e.promoted ? " up" : ""}"></span>
+      <div class="what"><div><span class="num">Weekly retrain ${e.version}</span> · <span class="label">${dfmt(e.at, { month: "short", day: "numeric" })}</span></div>
+      <div><b>${e.promoted ? "Promoted a challenger" : "Kept the champion"}</b>${e.promoted ? ": " + esc(e.note.replace("promoted: ", "")) : ""}</div>
+      <div class="tried">Champion ${e.champion_logloss.toFixed(4)} on ${e.eval_n.toLocaleString()} held-out matches; best of ${e.tried.length} challengers ${e.best_logloss.toFixed(4)} (<span class="${gain > 0 ? "pos" : "neg"}">${gain >= 0 ? "−" : "+"}${Math.abs(gain).toFixed(4)}</span>). Needs −0.0010 to switch.</div></div></div>`;
+  }).join("") : `<p class="note">No retrain rounds yet. The first runs Monday 05:00.</p>`;
+}
+
+let allTeams = false;
+function teams() {
+  const ALL = D.teams || [], T = allTeams ? ALL : ALL.slice(0, 12);
+  if (!T.length) { $("teams").innerHTML = `<tbody><tr><td class="note">No rated teams yet.</td></tr></tbody>`; return; }
+  const hi = ALL[0].elo, lo = ALL[ALL.length - 1].elo - 20;
+  const mb = $("more"); mb.hidden = ALL.length <= 12; mb.textContent = allTeams ? "Show top 12" : "Show all " + ALL.length;
+  mb.onclick = () => { allTeams = !allTeams; teams(); };
+  $("teams").innerHTML = `<thead><tr><th>#</th><th>Team</th><th class="r">Elo</th><th class="r">Trend</th><th>Last 5</th></tr></thead><tbody>` +
+    T.map((t, i) => `<tr class="${i < 3 ? "top3" : ""}"><td class="num rk">${String(i + 1).padStart(2, "0")}</td><td>${esc(t.team)}</td>
+      <td class="r"><div class="elo"><div class="mini"><i style="width:${((t.elo - lo) / (hi - lo) * 100).toFixed(1)}%"></i></div><span class="num">${t.elo}</span></div></td>
+      <td class="r num ${t.mom > 0 ? "pos" : t.mom < 0 ? "neg" : ""}">${t.mom > 0 ? "▲" : t.mom < 0 ? "▼" : ""}${Math.abs(t.mom) || "–"}</td>
+      <td><span class="form" title="${esc(t.form)}">${[...t.form].map((c) => `<i class="${c === "W" ? "w" : ""}"></i>`).join("")}</span></td></tr>`).join("") + `</tbody>`;
+}
+
+topbar(); featured(); tiles(); filters(); slate(); grades(); scorecard(); lineChart(); calibChart(); changelog(); teams();
+setInterval(tick, 30000);
+async function pollLive() {
+  try {
+    const res = await fetch("live.json?" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return;
+    const m = (await res.json()).m || {};
+    if (JSON.stringify(m) === JSON.stringify(LIVE)) return;
+    LIVE = m;
+    D.predictions = ALLP.filter((r) => !(LIVE[r.match_id] && LIVE[r.match_id].st === "done"));
+    featured(); filters(); slate();
+  } catch (e) {}   // opened as a local file, or offline: planned times only
+}
+pollLive(); setInterval(pollLive, 60000);
+$("foot").innerHTML = `<span>Built ${dfmt(D.built, { dateStyle: "medium", timeStyle: "short" })} · data from HLTV.org (first choice) and bo3.gg, both read slowly; extra match results from Liquipedia (CC BY-SA 3.0).</span><span>Probabilities are estimates, not betting advice.</span>`;
+</script>
