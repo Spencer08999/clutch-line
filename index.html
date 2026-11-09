@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Clutch Line CS2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231c3d9e'/%3E%3Cpath d='M17 12h10v8H17z' fill='%238db4ff'/%3E%3Cpath d='M14 4h3v24h-3z' fill='%23ffffff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@50..125,400..800&family=Saira+Stencil+One&display=swap">
+<script>try { const t = localStorage.getItem("cl-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<style>
+/* Clutch Line. The idea: one 50% line runs down the whole slate and every match leans off it toward its favourite.
+   Broadcast blue and white (user's call, Dec 22: no green or orange). Blue bars only ever mean "favoured",
+   the line is plain white or ink, and yellow only ever marks an edge. */
+:root {
+  --bg: #f0f3fa; --surface: #ffffff; --raise: #dce3f1; --rule: #c5cfe3;
+  --ink: #10182d; --ink-2: #3a4665; --muted: #556283;
+  --lean: #2b57e2; --lean-ink: #ffffff; --line: #10182d; --edge: #ffcf4d; --edge-ink: #221a00;
+  --band: #1c3d9e; --band-ink: #ffffff; --band-2: #bccbf5; --band-track: #142c78; --band-lean: #8db4ff; --band-line: #ffffff;
+  --dot: #ff4f64;
+  --sans: "Saira", "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+  --stencil: "Saira Stencil One", "Saira", "Bahnschrift", sans-serif;
+  --side: 180px; --pc: 60px; --track: clamp(140px, 40vw - 228px, 290px);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1426; --surface: #182139; --raise: #263152; --rule: #2e3a5c;
+  --ink: #f3f6fd; --ink-2: #c8d1e6; --muted: #98a5c4;
+  --lean: #6f9cff; --lean-ink: #0b1226; --line: #f3f6fd; --edge: #ffd15c; --edge-ink: #221a00;
+  --band: #1c3d9e; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1426; --surface: #182139; --raise: #263152; --rule: #2e3a5c;
+  --ink: #f3f6fd; --ink-2: #c8d1e6; --muted: #98a5c4;
+  --lean: #6f9cff; --lean-ink: #0b1226; --line: #f3f6fd; --edge: #ffd15c; --edge-ink: #221a00;
+  --band: #1c3d9e; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; min-height: 100vh; }
+.in { max-width: 1232px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }
+h1, h2, h3 { font-weight: 700; font-stretch: 80%; line-height: 1.15; text-wrap: balance; }
+p { text-wrap: pretty; }
+h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.05rem; font-stretch: 90%; }
+a { color: inherit; text-decoration-color: var(--lean); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--lean); outline-offset: 2px; border-radius: 4px; }
+.lede { color: var(--ink-2); max-width: 66ch; }
+.small { font-size: .875rem; color: var(--muted); }
+.skip { position: absolute; left: -9999px; } .skip:focus { left: 16px; top: 8px; z-index: 9; background: var(--surface); padding: 8px 12px; }
+
+/* Header band: wordmark, tabs, and the biggest match on the slate */
+.band { background: var(--band); color: var(--band-ink); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding-block: 14px; }
+.mark { font-family: var(--stencil); font-size: 1.6rem; line-height: 1; text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap; }
+.mark i { width: 4px; height: 1.35em; background: var(--band-line); margin-inline: .22em; }
+.tabs { display: flex; gap: 4px; }
+.tabs a { padding: 9px 12px; text-decoration: none; font-weight: 500; color: var(--band-2); border-radius: 4px; }
+.tabs a:hover { color: var(--band-ink); }
+.tabs a[aria-current] { color: var(--band-ink); box-shadow: inset 0 -3px var(--band-line); border-radius: 0; }
+.upd { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: .875rem; color: var(--band-2); }
+.theme { background: none; border: 1px solid var(--band-track); border-radius: 4px; padding: 5px 10px; color: var(--band-ink); font-size: .875rem; }
+.theme:hover { border-color: var(--band-2); }
+
+.top { padding-block: 22px 0; display: grid; justify-items: center; text-align: center; gap: 4px; }
+.top .when { color: var(--band-2); text-wrap: balance; }
+.top .when span { white-space: nowrap; }
+.top .when b { color: var(--band-ink); font-weight: 600; }
+.duel { width: 100%; max-width: 980px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 56px; position: relative; padding-top: 10px; }
+.duel .s { display: grid; align-content: end; text-align: right; color: var(--band-2); }
+.duel .s + .s { text-align: left; }
+.duel .s.fav { color: var(--band-ink); }
+.duel .nm { font-weight: 700; font-stretch: 72%; font-size: clamp(1.45rem, 4.4vw, 2.7rem); line-height: 1.04; overflow-wrap: anywhere; }
+.duel .big { font-weight: 800; font-stretch: 66%; font-size: clamp(3.8rem, 11vw, 7rem); line-height: .95; }
+.duel .big small { font-size: .5em; font-weight: 600; }
+.band :focus-visible { outline-color: var(--band-ink); }
+.top .lean { width: 100%; height: 22px; background: var(--band-track); margin-top: 10px; }
+.top .lean i { background: var(--band-lean); }
+.scale { width: 100%; display: flex; justify-content: space-between; font-size: .8125rem; color: var(--band-2); padding: 5px 0 18px; }
+.scale span { flex: 1 1 0; } .scale span:first-child { text-align: left; } .scale span:last-child { text-align: right; }
+.scale b { flex: none; color: var(--band-ink); font-weight: 600; background: var(--band); position: relative; z-index: 1; padding-inline: 8px; }
+.stage { width: 100%; max-width: 980px; position: relative; }
+.stage::after, .duel::after { content: ""; position: absolute; left: calc(50% - 1.5px); width: 3px; background: var(--band-line); pointer-events: none; }
+.duel::after { top: 18px; bottom: -16px; } .stage::after { top: 0; bottom: 0; }
+
+/* The lean: from the 50% line toward the favourite */
+.lean { position: relative; display: block; height: 14px; background: var(--raise); border-radius: 2px; overflow: hidden; }
+.lean i { position: absolute; top: 0; bottom: 0; background: var(--lean); min-width: 2px; }
+.lean i.a { right: 50%; transform-origin: right; } .lean i.b { left: 50%; transform-origin: left; }
+.intro .lean i { animation: lean .6s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes lean { from { transform: scaleX(0); } }
+
+main { padding-block: 26px 64px; }
+.view { display: grid; gap: 40px; } .view > * { min-width: 0; }
+
+/* Controls */
+.ctl { display: flex; align-items: center; gap: 10px 14px; padding-bottom: 6px; }
+.seg { display: inline-flex; flex: none; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); overflow: hidden; }
+.seg button { border: 0; background: none; padding: 7px 12px; min-width: 38px; min-height: 38px; color: var(--ink-2); font-weight: 500; white-space: nowrap; touch-action: manipulation; }
+.seg button + button { border-left: 1px solid var(--rule); }
+@media (hover: hover) { .seg button:hover, .chips button:hover { color: var(--ink); background: var(--raise); } }
+.seg button[aria-pressed="true"], .chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible { outline-offset: -3px; }
+.seg .none { color: var(--muted); } .seg .eg { margin-left: 6px; font-weight: 400; color: var(--muted); } .seg button[aria-pressed="true"] .eg { color: inherit; opacity: .75; }
+.chips { display: flex; gap: 6px; min-width: 0; }
+.chips button { border: 1px solid var(--rule); background: var(--surface); border-radius: 6px; padding: 7px 10px; min-height: 40px; color: var(--ink-2); font-weight: 500; white-space: nowrap; touch-action: manipulation; }
+.chips button[aria-pressed="true"] { border-color: var(--ink); }
+.chips span { font-weight: 400; margin-left: 5px; opacity: .72; }
+.find { flex: 1 1 110px; min-width: 90px; max-width: 190px; margin-left: auto; min-height: 40px; padding: 7px 11px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+.find::placeholder { color: var(--muted); opacity: 1; }
+
+/* Slate. The odds switch sits on the first day's heading line, right above the odds it changes. */
+.board, .slate { position: relative; }
+#c-o { position: absolute; right: 0; top: 13px; z-index: 2; }
+.day > h2 { padding: 26px 0 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; position: relative; }
+.day:first-child > h2 { padding-right: 276px; }
+.day > h2 span { font-size: .9375rem; font-weight: 400; font-stretch: 100%; color: var(--muted); }
+.rows { position: relative; border-top: 2px solid var(--ink); }
+.rows::after { content: ""; position: absolute; left: calc(50% - 1.5px); width: 3px; top: -2px; bottom: 0; background: var(--line); pointer-events: none; }
+.m { border-bottom: 1px solid var(--rule); }
+.r { display: grid; grid-template-columns: minmax(0, var(--side)) minmax(0, 1fr) var(--pc) var(--track) var(--pc) minmax(0, 1fr) minmax(0, var(--side)); column-gap: 14px; align-items: center; padding: 11px 0; cursor: pointer; }
+@media (hover: hover) { .r:hover { background: var(--surface); } }
+.wh { min-width: 0; line-height: 1.35; padding-left: 8px; }
+.wh .t { font-weight: 600; white-space: nowrap; } .wh .cd { white-space: nowrap; color: var(--muted); margin-left: 6px; font-size: .875rem; }
+.ev { display: block; font-size: .875rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm { min-width: 0; line-height: 1.25; }
+.tm.a, .p.a { text-align: right; }
+.tm .nm { font-size: 1.16rem; font-weight: 500; font-stretch: 84%; color: var(--muted); overflow-wrap: anywhere; }
+.tm.fav .nm { font-weight: 700; color: var(--ink); }
+.tm .od { display: block; font-size: .84rem; color: var(--muted); }
+.p { font-size: 1.5rem; font-weight: 500; font-stretch: 74%; line-height: 1; color: var(--muted); }
+.p.b { text-align: left; }
+.p.fav { font-weight: 800; color: var(--ink); }
+.p small { font-size: .68em; }
+.rt { display: grid; grid-template: "f f x" auto "t g x" auto / auto auto 36px; justify-content: end; justify-items: end; align-items: center; gap: 1px 8px; padding-right: 4px; line-height: 1.35; }
+.rt .fmt { grid-area: f; } .rt .tier { grid-area: t; } .rt .gd { grid-area: g; } .rt .tog { grid-area: x; }
+.fmt { font-size: .875rem; color: var(--ink-2); white-space: nowrap; }
+.tier { font-weight: 500; }
+.tier.S { font-weight: 700; background: var(--ink); color: var(--bg); border-radius: 3px; padding: 1px 6px; }
+.gr { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.gr i { width: 4px; background: var(--rule); border-radius: 1px; } .gr i:nth-child(1) { height: 6px; } .gr i:nth-child(2) { height: 10px; } .gr i:nth-child(3) { height: 14px; }
+.gr i.on { background: var(--ink-2); }
+.gd { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-weight: 600; color: var(--ink-2); }
+.seg .gr { height: 12px; margin-left: 6px; vertical-align: -1px; } .seg .gr i { width: 3px; } .seg .gr i:nth-child(1) { height: 5px; } .seg .gr i:nth-child(2) { height: 8px; } .seg .gr i:nth-child(3) { height: 12px; }
+.seg button[aria-pressed="true"] .gr i { background: color-mix(in srgb, var(--bg) 35%, transparent); } .seg button[aria-pressed="true"] .gr i.on { background: var(--bg); }
+.tog { width: 36px; height: 36px; border: 0; border-radius: 6px; background: none; display: grid; place-items: center; flex: none; }
+.tog:hover { background: var(--raise); }
+.tog svg { transition: transform .15s; } .m.open .tog svg { transform: rotate(180deg); }
+.live { background: var(--ink); color: var(--bg); font-weight: 700; font-size: .8125rem; padding: 1px 7px; border-radius: 3px; display: inline-flex; align-items: center; gap: 6px; }
+.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); animation: pulse 1.6s infinite; }
+.wh .live, .when .live { margin-left: 4px; }
+.band .live { background: var(--band-ink); color: var(--band); }
+@keyframes pulse { 50% { opacity: .25; } }
+.edge { background: var(--edge); color: var(--edge-ink); font-size: .8125rem; font-weight: 700; font-stretch: 90%; padding: 0 6px; border-radius: 3px; white-space: nowrap; display: inline-block; line-height: 1.35; margin-block: 2px; }
+.empty { padding: 44px 16px; text-align: center; color: var(--ink-2); display: grid; gap: 12px; justify-items: center; }
+.btn { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 15px; border: 1px solid var(--ink); border-radius: 6px; background: none; text-decoration: none; font-weight: 600; }
+.btn:hover { background: var(--ink); color: var(--bg); }
+.btn.main { background: var(--ink); color: var(--bg); } .btn.main:hover { background: var(--ink-2); }
+
+/* Match breakdown */
+.dt { position: relative; z-index: 1; background: var(--surface); border-top: 1px solid var(--rule); padding: 22px 22px 24px; display: grid; gap: 24px; }
+.dg { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 26px 40px; align-items: start; }
+.dg > div { display: grid; gap: 10px; min-width: 0; align-content: start; }
+.dg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dg.one { grid-template-columns: minmax(0, 560px); }
+.dg .sub { margin-top: 10px; }
+.mp { display: grid; grid-template-columns: 62px 38px minmax(0, 1fr) 38px 48px; align-items: center; gap: 3px 9px; font-size: .9rem; }
+.mp .h { font-size: .8125rem; color: var(--muted); }
+.mp .vs { grid-column: 2 / 5; display: flex; justify-content: space-between; gap: 14px; } .mp .vs span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp .n { text-align: right; } .mp .w { font-weight: 700; } .mp .pl { text-align: right; color: var(--muted); }
+.mp .lean { height: 10px; position: relative; } .mp .lean::after { content: ""; position: absolute; left: calc(50% - 1px); width: 2px; top: 0; bottom: 0; background: var(--line); }
+.mp .low { opacity: .62; }
+.sc { display: grid; grid-template-columns: minmax(0, 1.5fr) 30px minmax(0, 1fr) 40px; gap: 6px 10px; align-items: center; font-size: .9rem; }
+.sc .bar1 { height: 10px; background: var(--raise); border-radius: 2px; overflow: hidden; } .sc .bar1 i { display: block; height: 100%; background: var(--ink-2); }
+.sc b, .kv dd { text-align: right; font-weight: 600; }
+.sc .tn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th { text-align: left; font-weight: 500; font-size: .8125rem; color: var(--muted); padding: 4px 8px 4px 0; vertical-align: bottom; }
+td { padding: 5px 8px 5px 0; border-top: 1px solid var(--rule); }
+.n { text-align: right; } th.n, td.n { padding-right: 0; padding-left: 10px; }
+.kl .grp td { font-weight: 700; padding-top: 10px; border-top: 0; } .kl tr.grp + tr td { border-top: 0; }
+.lu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 40px; border-top: 1px solid var(--rule); padding-top: 16px; font-size: .9375rem; }
+.lu b { display: block; }
+.ft { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; justify-content: space-between; }
+.ft p { flex: 1 1 340px; max-width: 74ch; font-size: .9375rem; color: var(--ink-2); }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Record */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 40px; border-top: 2px solid var(--ink); padding-top: 16px; }
+.facts dt { color: var(--ink-2); font-weight: 500; }
+.facts dd b { display: block; font-size: 2.7rem; font-weight: 800; font-stretch: 70%; line-height: 1.1; }
+.blk { display: grid; gap: 14px; align-content: start; } .blk > * { min-width: 0; }
+.dots { display: grid; }
+.drow { display: grid; grid-template-columns: 170px minmax(0, 1fr) repeat(var(--c, 3), 80px); gap: 0 14px; align-items: center; border-top: 1px solid var(--rule); padding: 9px 0; }
+.drow.h { border: 0; font-size: .8125rem; color: var(--muted); padding: 0 0 6px; align-items: end; }
+.drow .k { font-weight: 600; } .drow .k span { display: block; font-weight: 400; font-size: .84rem; color: var(--muted); line-height: 1.2; }
+.drow .best { font-weight: 800; } .drow .n span { display: none; }
+.dp { position: relative; height: 22px; } .dp::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--raise); }
+.dp i, .key i { width: 14px; height: 14px; border-radius: 50%; }
+.dp i { position: absolute; top: 4px; margin-left: -7px; }
+.me { background: var(--lean); } .mk { background: var(--ink); border-radius: 2px !important; transform: rotate(45deg) scale(.82); }
+.key { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: .9rem; color: var(--ink-2); } .key span { display: inline-flex; align-items: center; gap: 8px; }
+.key .ln { width: 22px; height: 3px; border-radius: 0; } .key .da { height: 0; border-top: 2px dashed var(--muted); background: none; }
+.axis { display: flex; justify-content: space-between; }
+.pair { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px 56px; }
+svg text { fill: var(--muted); font-family: var(--sans); font-size: 13px; }
+.gtab { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; }
+.gtab > div { border-top: 1px solid var(--rule); padding-top: 14px; display: grid; gap: 8px; align-content: start; }
+.gtab h3 { display: flex; align-items: center; gap: 10px; }
+
+/* Teams */
+.tt td { padding-block: 8px; } .tt td:first-child { width: 34px; color: var(--muted); } .tt .nm { font-weight: 600; font-size: 1.02rem; overflow-wrap: anywhere; }
+.tt .eb { width: 42%; } .eb div { height: 12px; background: var(--raise); border-radius: 2px; overflow: hidden; } .eb i { display: block; height: 100%; background: var(--lean); }
+.tt tr:hover td { background: var(--surface); }
+.f5 { display: inline-flex; gap: 3px; } .f5 i { width: 20px; height: 20px; border-radius: 3px; font-style: normal; font-size: .75rem; font-weight: 700; display: grid; place-items: center; color: var(--muted); box-shadow: inset 0 0 0 1px var(--rule); }
+.f5 i.w { background: var(--lean); color: var(--lean-ink); box-shadow: none; }
+
+/* Model */
+.how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; } .how div { display: grid; gap: 6px; align-content: start; } .how p { color: var(--ink-2); }
+.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; font-size: .9375rem; } .kv > * { border-top: 1px solid var(--rule); padding: 8px 0; }
+.cl { list-style: none; } .cl li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 14px; border-top: 1px solid var(--rule); padding: 11px 0; }
+.cl .d { color: var(--muted); font-size: .9rem; } .cl p { color: var(--ink-2); font-size: .9375rem; } .cl .q b { font-weight: 500; }
+footer { border-top: 1px solid var(--rule); padding-block: 18px 40px; }
+footer .in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 28px; font-size: .875rem; color: var(--muted); }
+
+/* Screens. Over 980px: one line per match. 701 to 980px: stacked matches, the rest as on desktop. Up to 700px: phones. */
+@media (max-width: 1240px) {
+  :root { --side: 170px; --pc: 54px; } .r { column-gap: 10px; }
+  .ctl { flex-wrap: wrap; } .chips { order: 3; flex: 1 1 calc(100% - 200px); } .find { order: 4; }
+}
+@media (max-width: 960px) { .dg, .dg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dg.one { grid-template-columns: minmax(0, 1fr); } .pair { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 981px) { .dt .evm { display: none; } }
+@media (max-width: 980px) {
+  .ctl { gap: 8px; } #c-t, #c-g { flex: 1 1 280px; } #c-t button, #c-g button { flex: 1 1 auto; padding-inline: 8px; min-width: 34px; }
+  .chips { overflow-x: auto; scrollbar-width: none; } .chips::-webkit-scrollbar { display: none; } .chips button { flex: none; } .find { font-size: 16px; }
+  .r { grid-template-columns: 50px minmax(0, 1fr) minmax(0, 1fr) 50px; grid-template-areas: "wh wh rt rt" "a a b b" "pa tr tr pb"; gap: 5px 10px; padding: 9px 0 14px; }
+  .wh { grid-area: wh; padding: 0; display: flex; align-items: baseline; white-space: nowrap; }
+  .wh .cd { display: none; } .wh .ev { flex: 1; min-width: 0; margin-left: 2px; }
+  .rt { grid-area: rt; padding: 0; display: flex; justify-content: flex-end; gap: 6px; } .rt .gr { gap: 1px; } .rt .gr i { width: 3px; } .rt .gd { gap: 4px; }
+  .tm.a { grid-area: a; text-align: left; padding-right: 6px; } .tm.b { grid-area: b; text-align: right; padding-left: 6px; } .tm { align-self: end; }
+  .p.a { grid-area: pa; text-align: left; } .p.b { grid-area: pb; text-align: right; } .r > .lean { grid-area: tr; height: 16px; }
+  .tog { margin-right: -10px; }
+}
+@media (min-width: 701px) and (max-width: 980px) { .r { padding-inline: 8px; } .tog { margin-right: -8px; } }
+@media (max-width: 700px) {
+  .upd span { display: none; }
+  .bar { padding-block: 12px 0; justify-content: space-between; } .upd { margin: 0; }
+  .tabs { order: 3; width: 100%; justify-content: space-between; } .tabs a { padding: 11px 6px; flex: 1; text-align: center; }
+  .top { padding-top: 14px; } .top .when { font-size: .9rem; } .duel { column-gap: 32px; padding-top: 6px; } .duel .big { font-size: clamp(3.3rem, 14vw, 5rem); } .top .lean { height: 18px; margin-top: 8px; } .scale { padding-bottom: 12px; }
+  main { padding-top: 14px; } .view { gap: 34px; }
+  .chips { flex: none; width: calc(100% + 32px); margin-inline: -16px; padding-inline: 16px; } .find { display: none; }
+  #c-o { top: 9px; } #c-o button { min-height: 34px; padding: 5px 10px; } #c-o .eg { display: none; }
+  .day > h2 { padding-top: 18px; } .day:first-child > h2 { padding-right: 172px; }
+  .ev { font-size: .8125rem; }
+  .dt { margin-inline: -16px; padding: 18px 16px 22px; } .dg, .dg.two { grid-template-columns: minmax(0, 1fr); }
+  .facts, .gtab, .how { grid-template-columns: minmax(0, 1fr); } .facts dd { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; } .facts dd b { font-size: 2.3rem; }
+  .drow { grid-template-columns: repeat(var(--c, 3), minmax(0, 1fr)); gap: 4px 10px; } .drow .k { grid-column: 1 / -1; display: flex; gap: 8px; align-items: baseline; } .drow .dp { grid-column: 1 / -1; } .drow.h > *:not(.axis) { display: none; } .drow.h .axis { grid-column: 1 / -1; }
+  .drow .n { text-align: left; } .drow .n span { display: inline; color: var(--muted); font-weight: 400; font-size: .84rem; }
+  .tt .eb { display: none; } .f5 i { width: 17px; height: 17px; font-size: .6875rem; }
+}
+@media (max-width: 419px) { .rt { gap: 4px; } .fmt { font-size: .8125rem; } .tier.S { padding-inline: 4px; } .tog { width: 30px; margin-right: -7px; } }
+@media (max-width: 379px) { .wh .live ~ .ev { display: none; } }
+@media (max-width: 359px) { .fmt { font-size: .75rem; } .rt .gd > span:last-child { display: none; } .wh .ev { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .intro .lean i, .live::before { animation: none; } .tog svg { transition: none; } }
+</style>
+
+<a class="skip" href="#matches">Skip to matches</a>
+<header class="band">
+  <div class="in">
+    <div class="bar">
+      <a class="mark" href="#matches" aria-label="Clutch Line, all matches">CLUTCH<i></i>LINE</a>
+      <nav class="tabs" id="tabs" aria-label="Pages">
+        <a href="#matches">Matches</a><a href="#record">Record</a><a href="#teams">Teams</a><a href="#model">Model</a>
+      </nav>
+      <div class="upd"><span id="upd"></span><button type="button" class="theme" id="theme"></button></div>
+    </div>
+    <div class="top" id="top"></div>
+  </div>
+</header>
+
+<main class="in">
+  <section class="view" data-view="matches">
+    <div>
+      <h1 class="skip">CS2 match chances</h1>
+      <div class="ctl" id="ctl"></div>
+      <p class="small" id="vnote"></p>
+      <div class="board"><div class="seg" id="c-o" role="group" aria-label="Odds format"></div>
+      <div class="slate intro" id="slate"></div></div>
+    </div>
+  </section>
+
+  <section class="view" data-view="record" hidden>
+    <div class="blk"><h1 id="rh"></h1>
+      <p class="lede">Every number here is log loss: it rewards being confident and right, and punishes being confident and wrong. Lower is better, and calling every match 50/50 scores 0.693.</p></div>
+    <dl class="facts" id="facts"></dl>
+    <div class="blk" id="vs"></div>
+    <div class="blk" id="pm"></div>
+    <div class="pair">
+      <div class="blk"><h2>Month by month</h2><p class="small">Matches the model had not seen, against plain team Elo. Lower is better.</p><div id="months"></div></div>
+      <div class="blk"><h2>Does 70% mean 70%?</h2><p class="small">On the dashed line, teams win exactly as often as the model says. Bigger dots hold more matches.</p><div id="calib"></div></div>
+    </div>
+    <div class="blk" id="grades"><h2>What the grades mean</h2>
+      <p class="lede">A grade says how much the model knows about the two lineups, not how likely the favourite is to win. A lower grade can move more once lineups are confirmed, and the market is more likely to know something the model doesn't.</p>
+      <div class="gtab" id="gtab"></div><p class="small" id="gnote"></p></div>
+  </section>
+
+  <section class="view" data-view="teams" hidden>
+    <div class="blk"><h1>Power ratings</h1><p class="lede">Team Elo for teams with 10 or more matches that played in the last 45 days. Trend is the change over 30 days.</p>
+      <table class="tt" id="teams"></table></div>
+  </section>
+
+  <section class="view" data-view="model" hidden>
+    <div class="blk"><h1>How the numbers are made</h1>
+      <div class="how">
+        <div><h3>It rates teams and players</h3><p>Every finished match updates a rating for the team, for the team on each map, and for each player. A player's rating moves with them when they change teams.</p></div>
+        <div><h3>It prices each map</h3><p>The announced lineups, map pools, form, rest and LAN go into a blend of two models that gives a chance on every map. Both teams' veto habits turn those into one chance for the match.</p></div>
+        <div><h3>It gets graded</h3><p>Each number is logged before the match and scored after it. New settings are tested weekly and only replace the current ones if they do better on matches they haven't seen.</p></div>
+      </div></div>
+    <div class="pair">
+      <div class="blk"><h2>What changed</h2><ul class="cl" id="log"></ul></div>
+      <div class="blk"><h2>What it has read</h2><dl class="kv" id="data"></dl></div>
+    </div>
+  </section>
+</main>
+<footer><div class="in" id="foot"></div></footer>
+
+<script>
+const D = {"built":1798285853,"meta":{"version":15.0,"trained_at":1798284941,"rows":65653,"data_until":1798275600,"note":"v14.0: one rating for every player. Pro matches, ESEA league matches and everyday FACEIT games now feed one shared player rating that judges every game against the opponents faced, and it is used on every tier where both lineups have ratings, tier S included. It replaces the FACEIT-only rating of v13.0. Backtest against v13.0, lineups as known before the start (log loss, negative = better): -0.0022 [-0.0030, -0.0015] on the tuning window (Aug 2025 - Sep 2026, 23,981 matches) and -0.0016 [-0.0032, -0.0000] on the held-out months (Oct 1 - Dec 14, 4,007 matches): tier S -0.0050, B -0.0023, C -0.0010, A too few to say."},"metrics":{"updated":1798285530,"version":12.9,"backtest":{"n":6854,"logloss":0.5945889979849944,"brier":0.20486504767474256,"acc":0.6797490516486723,"elo_logloss":0.6227455849513843,"over_n":5437,"over_logloss":0.6641569744675365,"over_base_logloss":0.6779007344072052},"calibration":[{"lo":0.0,"hi":0.1,"n":95,"pred":0.06148729619392378,"actual":0.1368421052631579},{"lo":0.1,"hi":0.2,"n":244,"pred":0.15544470844767,"actual":0.13934426229508196},{"lo":0.2,"hi":0.3,"n":451,"pred":0.2529971993975025,"actual":0.2838137472283814},{"lo":0.3,"hi":0.4,"n":788,"pred":0.35344289292717934,"actual":0.35786802030456855},{"lo":0.4,"hi":0.5,"n":1013,"pred":0.4491801929826436,"actual":0.44027640671273444},{"lo":0.5,"hi":0.6,"n":1190,"pred":0.5512999104697822,"actual":0.5571428571428572},{"lo":0.6,"hi":0.7,"n":1221,"pred":0.6473832733759085,"actual":0.6552006552006552},{"lo":0.7,"hi":0.8,"n":949,"pred":0.7468414656091297,"actual":0.7565858798735511},{"lo":0.8,"hi":0.9,"n":573,"pred":0.8456693549263414,"actual":0.849912739965096},{"lo":0.9,"hi":1.0,"n":330,"pred":0.9410683433188436,"actual":0.9181818181818182}],"by_month":[{"month":"2026-08","n":346,"logloss":0.562155237884787,"elo_logloss":0.5902538470225047},{"month":"2026-09","n":2101,"logloss":0.5900379447037036,"elo_logloss":0.6252450441573194},{"month":"2026-10","n":1948,"logloss":0.5828468023673697,"elo_logloss":0.6110338398666427},{"month":"2026-11","n":1530,"logloss":0.6371382544618148,"elo_logloss":0.6490541520054123},{"month":"2026-12","n":929,"logloss":0.5715074894728969,"elo_logloss":0.6104238942776887}],"polymarket":{"n":3955,"all":{"mine":0.5979604053083376,"market":0.5877551734084898},"volume_under_5k":{"n":803,"mine":0.5034749699911354,"market":0.5078747145924734},"volume_5k_50k":{"n":1767,"mine":0.5797727498598807,"market":0.5678627317526947},"volume_over_50k":{"n":1385,"mine":0.6759455256961621,"market":0.6594475581269384}},"live":{"n":1437,"logloss":0.6189388897696821,"acc":0.6443980514961726},"benchmark":{"with closing market":{"n":1911,"mine":0.599044255950429,"market":0.5966353405998481},"tier S":{"n":122,"mine":0.6574437037778038,"market":0.6395115353287376},"tier A":{"n":45,"mine":0.6430034166208279,"market":0.6199469469273964},"tier B":{"n":671,"mine":0.5553553281083535,"market":0.561857532197693},"tier C":{"n":1073,"mine":0.6178815119773857,"market":0.6125309523390672}}},"predictions":[{"match_id":"b136479","t":"2026-12-26T11:30Z","bo":3,"a":"Fortress","b":"Invicta","p":0.5299,"ev":"United21 Season 60","tier":"C","stars":0,"lan":true,"la":"BqreBedre As K Brand K1ngShield GrEnNiE","lb":"Griller slize artie SinK Meldola","tm":[["2.5",0.4694]],"trust":"B","why":"lineups not announced; using the last lineup of Fortress; roster from bo3.gg for Invicta","elo":[1330,1391],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/fortress-vs-invicta-dk-26-12-2026","maps":[["cache",0.6,0.593],["mirage",0.572,0.506],["ancient",0.492,0.562],["inferno",0.454,0.53],["nuke",0.285,0.52],["dust2",0.057,0.462],["anubis",0.037,0.61]],"sc":[0.2715,0.2584,0.211,0.2591],"rt":{"map1":{"exp":21.7,"ot":0.128,"o":{"19.5":0.699,"20.5":0.599,"21.5":0.493,"22.5":0.372,"23.5":0.252}},"map2":{"exp":21.7,"ot":0.129,"o":{"19.5":0.699,"20.5":0.6,"21.5":0.493,"22.5":0.373,"23.5":0.252}}},"kp":[["K1ngShield",1,31.6,31.5,0.487],["Brand",1,31.5,31.5,0.483],["GrEnNiE",1,30.3,29.5,0.522],["BqreBedre",1,28.7,28.5,0.492],["As K",1,26.7,26.5,0.49],["Griller",2,31.5,31.5,0.478],["SinK",2,30.3,29.5,0.523],["slize",2,28.9,28.5,0.503],["Meldola",2,28.7,28.5,0.491],["artie",2,28.2,27.5,0.518]],"km":"1-2","ls":["last","guess"],"k":{"i":4,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec260630invfor"}},{"match_id":"b136444","t":"2026-12-26T12:00Z","bo":3,"a":"LUNTIKI","b":"Young27","p":0.761,"ev":"CyberClash Season 3","tier":"C","stars":1,"lan":true,"la":"pleynnn DAN9ARMATURA SquEzxc tw1sterzaza synyx","lb":"lineup announced","tm":[["2.5",0.3913]],"trust":"A","why":"","elo":[1812,1503],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/luntiki-vs-young27-26-12-2026","maps":[["dust2",0.547,0.712],["ancient",0.475,0.699],["cache",0.395,0.673],["mirage",0.328,0.704],["nuke",0.263,0.685],["anubis",0.232,0.729],["inferno",0.177,0.753]],"sc":[0.4857,0.2753,0.116,0.123],"rt":{"map1":{"exp":21.2,"ot":0.107,"o":{"19.5":0.641,"20.5":0.542,"21.5":0.447,"22.5":0.338,"23.5":0.226}},"map2":{"exp":21.2,"ot":0.109,"o":{"19.5":0.642,"20.5":0.543,"21.5":0.448,"22.5":0.339,"23.5":0.227}}},"kp":[["pleynnn",1,31.6,31.5,0.487],["SquEzxc",1,31.2,30.5,0.517],["synyx",1,29.5,29.5,0.482],["tw1sterzaza",1,29.1,28.5,0.513],["DAN9ARMATURA",1,28.4,28.5,0.474]],"km":"1-2","ls":["in","in"],"k":{"i":5,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec260700youlun"}},{"match_id":"b136445","t":"2026-12-26T15:00Z","bo":3,"a":"WW","b":"Nemesis","p":0.2049,"ev":"CyberClash Season 3","tier":"C","stars":1,"lan":true,"la":"tried StRoGo Ryujin kelieN m3wsu","lb":"tex1y r3salt Sdaim SELLTER mag1k3Y","tm":[["2.5",0.4115]],"trust":"A","why":"","elo":[1587,1748],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/ww-vs-team-nemesis-cs-26-12-2026","maps":[["mirage",0.623,0.372],["nuke",0.542,0.276],["dust2",0.532,0.36],["inferno",0.417,0.264],["ancient",0.183,0.251],["cache",0.132,0.283]],"sc":[0.0794,0.1255,0.286,0.5091],"rt":{"map1":{"exp":21.2,"ot":0.108,"o":{"19.5":0.648,"20.5":0.549,"21.5":0.452,"22.5":0.34,"23.5":0.229}},"map2":{"exp":21.2,"ot":0.106,"o":{"19.5":0.644,"20.5":0.546,"21.5":0.45,"22.5":0.338,"23.5":0.227}}},"kp":[["tried",1,30.1,29.5,0.507],["kelieN",1,27.3,26.5,0.52],["m3wsu",1,26.9,26.5,0.497],["Ryujin",1,26.6,26.5,0.481],["StRoGo",1,22.9,22.5,0.5],["tex1y",2,30.9,30.5,0.504],["mag1k3Y",2,30.7,30.5,0.489],["Sdaim",2,30.5,30.5,0.482],["r3salt",2,29.2,28.5,0.522],["SELLTER",2,27.8,27.5,0.501]],"km":"1-2","ls":["in","in"],"k":{"i":6,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec261000nemww"}},{"match_id":"b135917","t":"2026-12-27T03:00Z","bo":3,"a":"Morningstar","b":"Kaleido","p":0.4488,"ev":"VOID Masters 2026","tier":"C","stars":0,"lan":true,"la":"Freeman fineshine52 buster kenz1 Apraki","lb":"SPine rage expSasiKi suki chuzhongT","tm":[["2.5",0.467]],"trust":"A","why":"","elo":[1495,1581],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/morningstar-vs-kaleido-27-12-2026","maps":[["dust2",0.645,0.452],["ancient",0.546,0.419],["inferno",0.477,0.424],["mirage",0.335,0.45],["anubis",0.275,0.518],["cache",0.165,0.533],["nuke",0.052,0.468]],"sc":[0.2373,0.2115,0.2555,0.2957],"rt":{"map1":{"exp":21.6,"ot":0.124,"o":{"19.5":0.688,"20.5":0.589,"21.5":0.487,"22.5":0.367,"23.5":0.251}},"map2":{"exp":21.6,"ot":0.125,"o":{"19.5":0.69,"20.5":0.591,"21.5":0.489,"22.5":0.368,"23.5":0.252}}},"kp":[["fineshine52",1,30.4,29.5,0.525],["kenz1",1,29.6,29.5,0.483],["buster",1,29.0,28.5,0.508],["Freeman",1,27.9,27.5,0.502],["Apraki",1,27.5,27.5,0.481],["rage",2,32.9,32.5,0.501],["suki",2,31.5,31.5,0.481],["expSasiKi",2,29.9,29.5,0.5],["SPine",2,27.7,27.5,0.489],["chuzhongT",2,27.4,27.5,0.474]],"km":"1-2","ls":["in","in"]},{"match_id":"b135922","t":"2026-12-27T05:00Z","bo":3,"a":"WXM","b":"Beast Gaming","p":0.8249,"ev":"VOID Masters 2026","tier":"C","stars":0,"lan":true,"la":"tutu Kinatie 1romma outccc Liesr","lb":"3gl Miami jiejie Zy88 Siyi","tm":[["2.5",0.3923]],"trust":"A","why":"","elo":[1517,1356],"rank":[null,null],"src":"bo3","url":"https://bo3.gg/matches/wept-xyloid-melancholy-vs-beast-gaming-27-12-2026","maps":[["ancient",0.499,0.695],["dust2",0.419,0.714],["mirage",0.38,0.708],["inferno",0.354,0.68],["nuke",0.33,0.741],["anubis",0.275,0.705],["cache",0.162,0.642]],"sc":[0.5492,0.2757,0.1165,0.0585],"rt":{"map1":{"exp":21.2,"ot":0.107,"o":{"19.5":0.646,"20.5":0.548,"21.5":0.451,"22.5":0.338,"23.5":0.227}},"map2":{"exp":21.2,"ot":0.106,"o":{"19.5":0.646,"20.5":0.547,"21.5":0.45,"22.5":0.337,"23.5":0.227}}},"kp":[["Kinatie",1,33.7,33.5,0.489],["Liesr",1,33.1,32.5,0.512],["outccc",1,30.9,30.5,0.504],["1romma",1,29.2,28.5,0.522],["tutu",1,28.9,28.5,0.505],["Miami",2,28.4,27.5,0.524],["Siyi",2,28.2,27.5,0.512],["3gl",2,27.2,26.5,0.514],["jiejie",2,25.4,25.5,0.473],["Zy88",2,24.6,24.5,0.481]],"km":"1-2","ls":["in","in"],"k":{"i":7,"f":1,"u":"https://kalshi.com/markets/kxcs2game/kxcs2game-26dec270000bgwxm"}}],"changelog":[{"at":1796035605,"version":13,"promoted":false,"champion_logloss":0.6075562994850943,"best_logloss":0.6071739004483306,"eval_n":7400,"tried":10,"note":"kept champion"},{"at":1796638746,"version":14,"promoted":false,"champion_logloss":0.6121175743582054,"best_logloss":0.6117890149295828,"eval_n":7460,"tried":10,"note":"kept champion"},{"at":1797243587,"version":15,"promoted":false,"champion_logloss":0.6122337271633972,"best_logloss":0.6121594527156727,"eval_n":7277,"tried":10,"note":"kept champion"},{"at":1797306484,"version":12.6,"promoted":true,"tried":0,"note":"v12.6: steadier pools. The monthly grouping of teams into pools by who plays whom is now run 16 times and averaged, so one random run no longer moves a top team's number by up to 18 points."},{"at":1797362307,"version":12.7,"promoted":true,"tried":0,"note":"v12.7: separate teams kept apart. Smaller teams that share a base name with a bigger one (the Hungarian Spirit Esports and Spirit Academy under Team Spirit, academies and second teams under their main team) are now rated on their own results only."},{"at":1797405005,"version":12.8,"promoted":true,"tried":0,"note":"v12.8: unfinished results left out. Some matches that never finished were in the training data as results: forfeits listed as best-of-3 \"1-0\" wins, Liquipedia export rows captured while a map was still being played (one at the PGL Major had the wrong winner), and maps recorded only part way or as forfeits."},{"at":1797520052,"version":12.9,"promoted":true,"tried":0,"note":"v12.9: ratings fitted backwards. Every day all teams, and separately all players, are rated again at once from the maps of the last 18 months, older maps counting less, so an old result is weighed again once its opponent has shown how strong it really was (the running ratings never do that)."},{"at":1797550246,"version":"12.9+ls1","promoted":true,"tried":0,"note":"A correction layer (ls1) after the blend. The final chance now gets two small corrections: the first makes it more or less confident where the model has been over- or under-confident before (uncertain ratings, new fives, teams with little match history, LAN, North American and Oceanian pairings, CIS pairings, and by tier); the second adjusts for players who left a team's last five and for teams back from a long break."},{"at":1797848327,"version":16,"promoted":false,"champion_logloss":0.6033110926721662,"best_logloss":0.6032053913769871,"eval_n":7166,"tried":10,"note":"kept champion"},{"at":1798014766,"version":13.0,"promoted":true,"tried":0,"note":"v13.0: everyday FACEIT games. Players are now also rated on about 5.9 million everyday FACEIT games, each judged against the opponents they faced, and the gap between the two fives is a new input."},{"at":1798122318,"version":14.0,"promoted":true,"tried":0,"note":"v14.0: one rating for every player. Pro matches, ESEA league matches and everyday FACEIT games now feed one shared player rating that judges every game against the opponents faced, and it is used on every tier where both lineups have ratings, tier S included."},{"at":1798122319,"version":15.0,"promoted":true,"tried":0,"note":"v15.0: a second opinion on every match. The price is now a fixed mix of our own model and independent models built from the same raw data on other principles: one compares how the two teams' and ten players' histories stack up, the other is a small neural net that reads each side's past matches (tiers B and C)."}],"status":{"matches":18292,"with_players":1,"first":1742657960,"last":1797803100,"results_backfill_done":false,"paused_until":1798296602.894305,"bo3":{"matches":57247,"first":"2022-12-30","last":"2026-12-26","parsed":33156,"with_stats":33120,"list_done":true,"upcoming":15},"merged":{"matches":74234,"with_players":44045,"linked":16368,"bo3_only":40603}},"teams":[{"team":"FURIA","elo":2337,"n":336,"form":"WWWWW","mom":75},{"team":"MOUZ","elo":2204,"n":305,"form":"LWWLL","mom":-66},{"team":"Vitality","elo":2199,"n":287,"form":"LWWWL","mom":-23},{"team":"Natus Vincere","elo":2189,"n":285,"form":"WWWWL","mom":46},{"team":"Spirit","elo":2179,"n":300,"form":"WLLWL","mom":-22},{"team":"FUT","elo":2169,"n":140,"form":"WWWWL","mom":85},{"team":"G2","elo":2093,"n":319,"form":"WWWLW","mom":158},{"team":"1w Team","elo":2087,"n":525,"form":"LWWLL","mom":110},{"team":"The MongolZ","elo":2060,"n":348,"form":"WLWLL","mom":-41},{"team":"Falcons","elo":2055,"n":307,"form":"LWLLL","mom":-68},{"team":"Aurora","elo":2050,"n":501,"form":"LLWWL","mom":-27},{"team":"BetBoom","elo":2049,"n":370,"form":"LLLWL","mom":-50},{"team":"Ninjas in Pyjamas","elo":2043,"n":389,"form":"WWLWL","mom":53},{"team":"Nemiga","elo":2020,"n":499,"form":"WWLLL","mom":-72},{"team":"magic","elo":1993,"n":117,"form":"WWWWL","mom":78},{"team":"fnatic","elo":1991,"n":430,"form":"WWLWW","mom":20},{"team":"HEROIC","elo":1982,"n":353,"form":"WWWWW","mom":43},{"team":"100 Thieves","elo":1978,"n":120,"form":"WWLLL","mom":1},{"team":"Astralis","elo":1962,"n":309,"form":"LWLLL","mom":3},{"team":"FlyQuest","elo":1952,"n":199,"form":"WWLWL","mom":-67},{"team":"PARIVISION","elo":1941,"n":357,"form":"WLLWL","mom":-30},{"team":"BIG","elo":1938,"n":417,"form":"WWWWW","mom":88},{"team":"Legacy","elo":1933,"n":356,"form":"LWLWL","mom":19},{"team":"MIBR","elo":1911,"n":399,"form":"WLLWL","mom":-22},{"team":"HOTU","elo":1908,"n":439,"form":"LWWWL","mom":-17},{"team":"Virtus.pro","elo":1907,"n":264,"form":"WWWWL","mom":-32},{"team":"B8","elo":1894,"n":481,"form":"LWWWL","mom":33},{"team":"Liquid","elo":1882,"n":309,"form":"WLWLL","mom":-33},{"team":"Voca","elo":1864,"n":133,"form":"LWWWW","mom":59},{"team":"SINNERS","elo":1859,"n":641,"form":"WLWWW","mom":0}],"kalshi":{"ok":true,"matched":4,"at":1798285852},"grades":{"from":"2026-11-09T19:00Z","to":"2026-12-26T09:00Z","A":{"n":499,"fav":0.637,"ll":0.6144},"B":{"n":785,"fav":0.639,"ll":0.6284},"C":{"n":153,"fav":0.686,"ll":0.5852}},"edges":{"ok":true,"at":1798285704,"n":0,"minEdge":0.08,"minDollars":50}};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pct = (p) => Math.round(p * 100) + "%";
+const fmt3 = (x) => x == null ? "–" : x.toFixed(3);
+const num = (x) => (x || 0).toLocaleString();
+const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+const dfmt = (unix, opts) => new Date(unix * 1000).toLocaleString(undefined, opts);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+// Live status from live.json (bo3.gg, checked every 5 min): planned start times are often off
+// (Stake Ranked starts "after the previous match"), so a live match shows Live whatever its listed time,
+// and a finished one drops off the slate.
+let LIVE = {};
+const ALLP = D.predictions || [];
+const tPlan = (r) => Date.parse(r.t.replace("Z", ":00Z")) / 1000;
+const tOf = (r) => {
+  const l = LIVE[r.match_id];
+  if (!l || l.st !== "live") return tPlan(r);
+  const now = Date.now() / 1000, s = Math.min(l.s || now, now - 60);
+  return s > now - 3 * 3600 + 120 ? s : now - 60;   // real start when recent, else "just now" so it still reads Live
+};
+const TIER = { S: 0, A: 1, B: 2, C: 3 };
+
+// Matches Kalshi lists (r.k, from Kalshi's public match list: names and order only) keep Kalshi's team order.
+function orient(r) {
+  if (!r || !r.k || !r.k.f) return r;
+  const sw = (x) => Array.isArray(x) && x.length === 2 ? [x[1], x[0]] : x;
+  return { ...r, a: r.b, b: r.a, p: 1 - r.p, la: r.lb, lb: r.la, ls: sw(r.ls), elo: sw(r.elo), rank: sw(r.rank), e: r.e === "a" ? "b" : r.e === "b" ? "a" : r.e,
+    maps: (r.maps || []).map((m) => [m[0], m[1], 1 - m[2]]),
+    sc: r.sc && r.sc.length === 4 ? [r.sc[3], r.sc[2], r.sc[1], r.sc[0]] : r.sc,
+    kp: (r.kp || []).map((x) => [x[0], x[1] === 1 ? 2 : 1, x[2], x[3], x[4]]) };
+}
+
+const GRADES = {
+  A: ["full information", "Both lineups are announced and every player has 10 or more maps on record."],
+  B: ["partial information", "At least one lineup is not announced yet, so that team's last or expected lineup is used, or some players have under 10 maps on record."],
+  C: ["limited information", "For at least one team we have no recent lineup on record, or the model knows too few of its players, so the number rests on an old lineup or mostly on team results."],
+};
+const gradeBars = (g) => { const n = { A: 3, B: 2, C: 1 }[g] || 0; return `<span class="gr" role="img" aria-label="Grade ${esc(g)}" title="Grade ${esc(g)}: ${GRADES[g] ? GRADES[g][0] : ""}">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`; };
+
+// Fair odds, no margin: American, or payout per $1 the way Kalshi shows its own
+let oddsMode = store.get("cl-odds") === "x" ? "x" : "us";
+const odds = (p) => oddsMode === "x" ? (1 / p).toFixed(2) + "x" : p >= 0.5 ? "−" + Math.round(100 * p / (1 - p)) : "+" + Math.round(100 * (1 - p) / p);
+
+function until(t) {
+  const d = t * 1000 - Date.now();
+  if (d <= 0) return d > -3 * 3600e3 ? ["Live", true] : ["started", false];
+  const m = Math.max(1, Math.round(d / 60000));
+  if (m < 60) return ["in " + m + "m", false];
+  const h = Math.floor(m / 60);
+  if (h < 24) return ["in " + h + "h " + (m % 60) + "m", false];
+  return ["in " + Math.floor(h / 24) + "d " + (h % 24) + "h", false];
+}
+const cd = (t) => { const [s, live] = until(t); return `<span class="${live ? "live" : "cd"}" data-t="${t}">${s}</span>`; };
+let liveKey = "";
+const liveNow = () => (D.predictions || []).filter((r) => until(tOf(r))[1]).map((r) => r.match_id).join();
+function tick() {
+  if (liveNow() !== liveKey) { top1(); controls(); slate(); return; }   // a match just started: move it to "Live now"
+  document.querySelectorAll("[data-t]").forEach((el) => { const [s, live] = until(+el.dataset.t); el.textContent = s; el.className = live ? "live" : "cd"; });
+}
+
+// chance of team a -> bar from the middle toward the favourite
+const lean = (p) => `<span class="lean" aria-hidden="true"><i class="${p >= .5 ? "a" : "b"}" style="width:${(Math.abs(p - .5) * 100).toFixed(1)}%"></i></span>`;
+
+function top1() {
+  const P = (D.predictions || []).filter((r) => tOf(r) * 1000 > Date.now() - 3 * 3600e3);
+  if (!P.length) { $("top").innerHTML = ""; return; }
+  const r = orient(P.slice().sort((x, y) => (TIER[x.tier] ?? 9) - (TIER[y.tier] ?? 9) || (y.stars || 0) - (x.stars || 0) || tOf(x) - tOf(y))[0]);
+  const a = Math.round(r.p * 100), fa = r.p >= .5, t = tOf(r);
+  $("top").innerHTML = `<p class="when"><b>${esc(r.ev)}</b>, <span>best of ${esc(r.bo)} ·</span> <span>${dfmt(t, { weekday: "short", hour: "numeric", minute: "2-digit" })} ${cd(t)}</span></p>
+    <div class="duel"><div class="s${fa ? " fav" : ""}"><span class="nm">${esc(r.a)}</span><span class="big">${a}<small>%</small></span></div>
+      <div class="s${fa ? "" : " fav"}"><span class="nm">${esc(r.b)}</span><span class="big">${100 - a}<small>%</small></span></div></div>
+    <div class="stage">${lean(r.p)}<div class="scale" aria-hidden="true"><span>certain</span><b>50/50</b><span>certain</span></div></div>`;
+}
+
+// Three filter groups that combine: tiers and grades (pick any, none = all), and switches that must all hold.
+const KALSHI_ON = !!(D.kalshi && D.kalshi.ok);
+// Edge flags (r.e = "a" / "b"), from the alert bot's private Kalshi board: the side only, until the match starts.
+const EDGES = D.edges && D.edges.ok ? D.edges : null;
+const hasEdge = (r) => !!(EDGES && r.e && tOf(r) * 1000 > Date.now());
+const lineupsIn = (r) => r.trust === "A" || (r.trust === "B" && !/not announced/.test(r.why || ""));   // both fives announced
+const FILTERS = [
+  ["lineups", "Lineups confirmed", lineupsIn],
+  ...(EDGES ? [["edges", "Edges", hasEdge]] : []),
+  ...(KALSHI_ON ? [["kalshi", "On Kalshi", (r) => !!r.k]] : []),
+  ["bo3", "Bo3+", (r) => r.bo >= 3],
+  ["lan", "LAN", (r) => r.lan],
+];
+const TIERS = ["S", "A", "B", "C"], GR = ["A", "B", "C"];
+const saved = (k, ok) => new Set((store.get(k) || "").split(",").filter((x) => ok.includes(x)));
+let query = "", views = saved("cl-filter", FILTERS.map((f) => f[0])), grade = saved("cl-grades", GR);
+let tiers = saved("cl-tiers", TIERS);
+const inTier = (r) => !tiers.size || tiers.has(r.tier);
+const inGrade = (r) => !grade.size || grade.has(r.trust);
+const inView = (r, but) => FILTERS.every(([k, , f]) => k === but || !views.has(k) || f(r));
+const inQuery = (r) => !query || (r.a + " " + r.b + " " + r.ev).toLowerCase().includes(query);
+
+function controls() {
+  const P = D.predictions || [], tn = (t) => P.filter((r) => r.tier === t && inGrade(r) && inView(r)).length, gn = (g) => P.filter((r) => r.trust === g && inTier(r) && inView(r)).length;
+  if (!$("ctl").children.length) $("ctl").innerHTML = `<div class="seg" id="c-t" role="group" aria-label="Tier"></div><div class="seg" id="c-g" role="group" aria-label="Grade: how much the model knows about the lineups"></div><div class="chips" id="c-v" role="group" aria-label="Show"></div>` +
+    `<input class="find" id="find" type="search" placeholder="Find a team" aria-label="Find a team or event">`;
+  $("c-t").innerHTML = `<button type="button" data-tier="" aria-pressed="${!tiers.size}">All tiers</button>` +
+    TIERS.map((t) => `<button type="button" data-tier="${t}" class="${tn(t) ? "" : "none"}" aria-pressed="${tiers.has(t)}" aria-label="Tier ${t}, ${tn(t)} matches" title="Tier ${t}: ${tn(t)} matches">${t}</button>`).join("");
+  $("c-g").innerHTML = `<button type="button" data-grade="" aria-pressed="${!grade.size}">All grades</button>` +
+    GR.map((g) => `<button type="button" data-grade="${g}" class="${gn(g) ? "" : "none"}" aria-pressed="${grade.has(g)}" aria-label="Grade ${g}, ${GRADES[g][0]}, ${gn(g)} matches" title="Grade ${g}, ${GRADES[g][0]}: ${gn(g)} matches">${g}${gradeBars(g)}</button>`).join("");
+  $("c-v").innerHTML = FILTERS.map(([k, n, f]) => `<button type="button" data-k="${k}" aria-pressed="${views.has(k)}">${n}<span>${P.filter((r) => f(r) && inTier(r) && inGrade(r) && inView(r, k)).length}</span></button>`).join("");
+  $("c-o").innerHTML = [["us", "American", "+150", "American odds, like +150"], ["x", "Decimal", "2.50x", "Decimal odds, like 2.50x: the payout per $1, the way Kalshi shows it"]].map(([k, n, eg, w]) => `<button type="button" data-o="${k}" title="${w}" aria-label="${w}" aria-pressed="${oddsMode === k}">${n}<span class="eg">${eg}</span></button>`).join("");
+}
+const keep = () => { store.set("cl-filter", [...views].join(",")); store.set("cl-tiers", [...tiers].join(",")); store.set("cl-grades", [...grade].join(",")); store.set("cl-odds", oddsMode); };
+for (const box of ["ctl", "c-o"]) $(box).addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const key = Object.entries(b.dataset)[0], sel = `[data-${key[0]}="${key[1]}"]`;
+  const flip = (set, x, all) => { if (!x) set.clear(); else if (!set.delete(x)) set.add(x); if (all && set.size === all.length) set.clear(); };
+  if (b.dataset.tier !== undefined) flip(tiers, b.dataset.tier, TIERS);
+  else if (b.dataset.grade !== undefined) flip(grade, b.dataset.grade, GR);
+  else if (b.dataset.o) oddsMode = b.dataset.o; else flip(views, b.dataset.k);
+  keep();
+  controls(); slate(); const f = $(box).querySelector(sel); if (f) f.focus({ preventScroll: true });
+});
+$("ctl").addEventListener("input", (e) => { if (e.target.id === "find") { query = e.target.value.trim().toLowerCase(); slate(); } });
+
+// lineups arrive as one space-separated string; names that contain a space are known from the kill lines
+const five = (s, known) => {
+  if (!s) return "Not announced";
+  if (/^lineup announced$/i.test(s)) return "Announced, player names not listed";
+  if (/^expected lineup$/i.test(s)) return "Player names not listed";
+  let t = " " + s + " "; const names = [];
+  for (const k of known.filter((x) => x.includes(" "))) if (t.includes(" " + k + " ")) { names.push(k); t = t.replace(" " + k + " ", "  "); }
+  const w = t.split(" ").filter(Boolean), q = w.filter((x) => x === "?").length;
+  names.push(...w.filter((x) => x !== "?"));
+  return esc(names.join(", ")) + (q ? names.length ? ` and ${q} unknown` : "Player names not listed" : "");
+};
+
+function detail(r) {
+  const maps = (r.maps || []), rt = r.rt || {}, kp = r.kp || [], sc = r.sc && r.sc.length === 4 ? r.sc : null, last = /not announced/.test(r.why || "");
+  const tag = (i) => ({ last: "(last lineup)", guess: "(expected lineup)", part: "(incomplete)" })[r.ls ? r.ls[i] : last ? "last" : ""];   // whose five is not announced
+  const mapsB = maps.length ? `<div><h3>Map by map</h3><div class="mp"><span class="h"></span><span class="h vs"><span>${esc(r.a)}</span><span>${esc(r.b)}</span></span><span class="h pl">Played</span>` +
+    maps.map((m) => { const a = Math.round(m[2] * 100), lo = m[1] < .2 ? " low" : ""; return `<span class="${lo}">${esc(cap(m[0]))}</span><span class="n${a >= 50 ? " w" : ""}${lo}">${a}%</span>${lean(m[2])}<span class="${a < 50 ? "w" : ""}${lo}">${100 - a}%</span><span class="pl">${pct(m[1])}</span>`; }).join("") +
+    `</div><p class="small">Chance on each map, and how likely the veto is to leave it in.</p></div>` : "";
+  const score = sc ? `<h3>Final score</h3><div class="sc">${[[r.a, "2–0", 0], [r.a, "2–1", 1], [r.b, "2–1", 2], [r.b, "2–0", 3]].map(([n, s, i]) => `<span class="tn" title="${esc(n)}">${esc(n)}</span><span>${s}</span><span class="bar1"><i style="width:${(sc[i] * 100).toFixed(0)}%"></i></span><b>${pct(sc[i])}</b>`).join("")}</div>` +
+    (r.tm && r.tm.length ? `<p class="small">Goes to a third map: <b>${pct(r.tm[0][1])}</b></p>` : "") : "";
+  const rounds = Object.keys(rt).length ? `<h3${sc ? ' class="sub"' : ""}>Rounds</h3><table><thead><tr><th></th><th class="n">Expected</th><th class="n">Over 21.5</th><th class="n">Overtime</th></tr></thead><tbody>` +
+    Object.entries(rt).map(([k, v]) => `<tr><td>${k === "map1" ? "Map 1" : "Map 2"}</td><td class="n">${v.exp}</td><td class="n">${pct(v.o["21.5"])}</td><td class="n">${pct(v.ot)}</td></tr>`).join("") + `</tbody></table>` : "";
+  const side = (s, n) => { const K = kp.filter((x) => x[1] === s); return K.length ? `<tr class="grp"><td colspan="4">${esc(n)}</td></tr>` + K.map((x) => `<tr><td>${esc(x[0])}</td><td class="n">${(+x[2]).toFixed(1)}</td><td class="n">${x[3]}</td><td class="n">${pct(x[4])}</td></tr>`).join("") : ""; };
+  const kills = kp.length ? `<div><h3>Player kills, map${r.km === "1" || r.bo === 1 ? " 1" : "s " + esc((r.km || "1-2").replace("-", " and "))}</h3><table class="kl"><thead><tr><th>Player</th><th class="n">Expected</th><th class="n">Line</th><th class="n">Over</th></tr></thead><tbody>${side(1, r.a)}${side(2, r.b)}</tbody></table></div>` : "";
+  const g = GRADES[r.trust], cols = !!mapsB + !!(score || rounds) + !!kills;
+  return `<div class="dt"><p class="evm"><b>${esc(r.ev)}</b></p><div class="dg${cols < 3 ? cols === 2 ? " two" : " one" : ""}">${mapsB}${score || rounds ? `<div>${score}${rounds}</div>` : ""}${kills}</div>
+    <div class="lu">${[[r.a, r.la, 0], [r.b, r.lb, 1]].map(([n, l, i]) => `<div><b>${esc(n)}${r.elo && r.elo[i] ? ` <span class="small">Elo ${r.elo[i]}</span>` : ""}</b>${five(l, kp.filter((x) => x[1] === i + 1).map((x) => x[0]))}${l && tag(i) ? ` <span class="small">${tag(i)}</span>` : ""}</div>`).join("")}</div>
+    <div class="ft"><p><b>Grade ${esc(r.trust)}, ${g ? g[0] : ""}.</b> ${r.why ? esc(cap(r.why)).replace("player(s)", "players") + "." : g ? g[1] : ""} <a href="#grades">What grades mean</a></p>
+      <div class="acts">${r.k ? `<a class="btn main" href="${esc(r.k.u)}" target="_blank" rel="noopener">Open on Kalshi</a>` : ""}<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">${r.src === "bo3" ? "bo3.gg" : "HLTV"} page</a></div></div></div>`;
+}
+
+const open = new Set();
+function row(r0) {
+  const r = orient(r0), t = tOf(r), a = Math.round(r.p * 100), fa = r.p >= .5, is = open.has(r.match_id), id = "d-" + esc(r.match_id);
+  const flag = (s) => hasEdge(r) && r.e === s ? ` <span class="edge" title="Kalshi's price on this team was at least ${Math.round(EDGES.minEdge * 100)} points under our fair price after fees, with $${EDGES.minDollars}+ available, at ${dfmt(EDGES.at, { hour: "numeric", minute: "2-digit" })}">Edge</span>` : "";
+  const od = (i, p) => `<span class="od">${odds(p)}${r.rank && r.rank[i] ? " · #" + r.rank[i] : ""}</span>`;
+  return `<article class="m${is ? " open" : ""}" data-id="${esc(r.match_id)}"><div class="r">
+    <div class="wh"><span class="t">${dfmt(t, { hour: "numeric", minute: "2-digit" })}</span><span>&nbsp;</span>${cd(t)}<span class="ev" title="${esc(r.ev)}">${esc(r.ev)}</span></div>
+    <div class="tm a${fa ? " fav" : ""}"><span class="nm">${esc(r.a)}</span>${flag("a")}${od(0, r.p)}</div>
+    <div class="p a${fa ? " fav" : ""}">${a}<small>%</small></div>${lean(r.p)}<div class="p b${fa ? "" : " fav"}">${100 - a}<small>%</small></div>
+    <div class="tm b${fa ? "" : " fav"}"><span class="nm">${esc(r.b)}</span>${flag("b")}${od(1, 1 - r.p)}</div>
+    <div class="rt"><span class="fmt">${r.lan ? "LAN " : ""}Bo${esc(r.bo)}</span><span class="fmt tier ${esc(r.tier)}" >Tier ${esc(r.tier)}</span><span class="gd" title="Grade ${esc(r.trust)}, ${GRADES[r.trust] ? GRADES[r.trust][0] : ""}${lineupsIn(r) ? ". Both lineups are confirmed" : ""}">${gradeBars(r.trust)}<span aria-hidden="true">${esc(r.trust)}</span></span>
+      <button type="button" class="tog" aria-expanded="${is}" aria-controls="${id}" aria-label="Breakdown of ${esc(r.a)} against ${esc(r.b)}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button></div>
+  </div><div id="${id}"${is ? "" : " hidden"}>${is ? detail(r) : ""}</div></article>`;
+}
+
+// soonest first; matches at the same time in Kalshi's list order, then by tier
+const kIdx = (r) => r.k ? r.k.i : 1e6;
+const ordered = (P) => P.slice().sort((a, b) => tOf(a) - tOf(b) || kIdx(a) - kIdx(b) || (TIER[a.tier] ?? 9) - (TIER[b.tier] ?? 9));
+
+function slate() {
+  liveKey = liveNow();
+  const all = D.predictions || [], P = ordered(all.filter((r) => inView(r) && inTier(r) && inGrade(r) && inQuery(r)));
+  const note = [];
+  if (grade.size) note.push([...grade].sort().map((g) => `<b>Grade ${g}:</b> ${GRADES[g][1]}`).join(" ") + ` A grade says how much the model knows, not how likely the favourite is to win. <a href="#grades">How each grade has done</a>`);
+  if (views.has("edges")) note.push(`An edge marks the team whose cheapest Kalshi price, fee included, was at least ${Math.round(EDGES.minEdge * 100)} points under our fair price with $${EDGES.minDollars} or more on offer, as of ${dfmt(EDGES.at, { weekday: "short", hour: "numeric", minute: "2-digit" })}. Prices move, so check Kalshi before betting.`);
+  $("vnote").innerHTML = note.join("<br>"); $("vnote").hidden = !note.length;
+  $("c-o").hidden = !P.length;
+  if (!P.length) {
+    const none = !all.length;
+    $("slate").innerHTML = `<div class="empty"><p>${none ? "No upcoming matches with both teams decided yet. The list refreshes every 2 hours." : views.has("edges") && views.size === 1 && !query && !tiers.size && !grade.size ? "No edges when Kalshi was last checked." : "No matches fit these filters."}</p>${none ? "" : `<button type="button" class="btn" data-reset>Show all matches</button>`}</div>`;
+    return;
+  }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const groups = new Map();
+  for (const r of P) {
+    const d = new Date(tOf(r) * 1000); d.setHours(0, 0, 0, 0);
+    const diff = Math.round((d - today) / 864e5);
+    const key = until(tOf(r))[1] ? "Live now" : diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  $("slate").innerHTML = [...groups].map(([k, rs]) => `<div class="day"><h2>${esc(k)} <span>${rs.length} match${rs.length > 1 ? "es" : ""}</span></h2><div class="rows">${rs.map(row).join("")}</div></div>`).join("");
+}
+$("slate").addEventListener("click", (e) => {
+  if (e.target.closest("[data-reset]")) { views.clear(); tiers.clear(); grade.clear(); query = ""; const f = $("find"); if (f) f.value = ""; keep(); controls(); slate(); return; }
+  if (e.target.closest("a") || !e.target.closest(".r")) return;
+  if (String(getSelection())) return;   // selecting a team name is not a tap
+  const m = e.target.closest(".m"), id = m.dataset.id, box = m.lastElementChild, on = !open.has(id);
+  on ? open.add(id) : open.delete(id);
+  if (on) box.innerHTML = detail(orient(ALLP.find((r) => String(r.match_id) === id)));
+  box.hidden = !on; m.classList.toggle("open", on); m.querySelector(".tog").setAttribute("aria-expanded", String(on));
+});
+
+// ---------------------------------------------------------------- record
+function record() {
+  const bt = D.metrics.backtest || {}, live = D.metrics.live, b = D.metrics.benchmark || {}, w = b["with closing market"];
+  const gap = w ? w.mine - w.market : null;
+  $("rh").textContent = gap == null ? "How the model is doing" : gap <= 0 ? "Ahead of the closing market" : bt.logloss < bt.elo_logloss ? "Better than Elo, not yet better than the closing market" : "Behind the closing market";
+  $("facts").innerHTML = (live ? `<div><dt>Live, logged before each match</dt><dd><b>${fmt3(live.logloss)}</b><span class="small">${num(live.n)} matches graded. The favourite won ${pct(live.acc)}.</span></dd></div>` : "") +
+    `<div><dt>Backtest on unseen matches</dt><dd><b>${fmt3(bt.logloss)}</b><span class="small">${num(bt.n)} matches. Elo alone scores ${fmt3(bt.elo_logloss)}.</span></dd></div>` +
+    (w ? `<div><dt>Gap to the closing market</dt><dd><b>${gap > 0 ? "+" : "−"}${Math.abs(gap).toFixed(3)}</b><span class="small">${num(w.n)} shared matches. Below zero would mean ahead.</span></dd></div>` : "");
+  const seg = [["with closing market", "All matches"], ["tier S", "Tier S"], ["tier A", "Tier A"], ["tier B", "Tier B"], ["tier C", "Tier C"]].filter(([k]) => b[k]).map(([k, n]) => [n, b[k]]);
+  $("vs").innerHTML = seg.length ? `<h2>Against the closing market</h2><p class="small">The same finished matches, each predicted by a model trained only on earlier ones. Further left is better, and the best score is in bold.</p>` + dotTable(seg, ["This model", "Market"]) : `<h2>Against the market</h2><p class="small">No shared matches yet.</p>`;
+  const pm = D.metrics.polymarket || {};
+  $("pm").innerHTML = pm.n && pm.all ? `<h2>Against Polymarket's closing price</h2><p class="small">The newest 120 days the model was not trained on. Polymarket's prices only keep score, they never feed the model.</p>` +
+    dotTable([["All matches", { n: pm.n, ...pm.all }], ["Under $5k traded", pm.volume_under_5k], ["$5k to $50k", pm.volume_5k_50k], ["Over $50k", pm.volume_over_50k]].filter((x) => x[1]), ["This model", "Polymarket"]) : "";
+}
+function dotTable(seg, names) {
+  const F = [["mine", "me"], ["market", "mk"]].map((f, i) => [...f, names[i]]);
+  const v = seg.flatMap(([, o]) => F.map((f) => o[f[0]])).filter((x) => x != null);
+  const lo = Math.floor((Math.min(...v) - .004) * 100) / 100, hi = Math.ceil((Math.max(...v) + .004) * 100) / 100, x = (q) => ((q - lo) / (hi - lo) * 100).toFixed(1);
+  const cols = `style="--c:${F.length}"`;
+  return `<div class="key">${F.map((f) => `<span><i class="${f[1]}"></i>${f[2]}</span>`).join("")}</div><div class="dots c${F.length}" ${cols}><div class="drow h"><span></span><span class="axis"><span>${lo.toFixed(2)}</span><span>${hi.toFixed(2)}</span></span>${F.map((f) => `<span class="n">${f[2]}</span>`).join("")}</div>` +
+    seg.map(([n, o]) => { const best = Math.min(...F.map((f) => o[f[0]]).filter((q) => q != null).map((q) => +q.toFixed(3)));
+      return `<div class="drow"><span class="k">${n}<span>${num(o.n)} matches</span></span><span class="dp" aria-hidden="true">${F.slice().reverse().filter((f) => o[f[0]] != null).map((f) => `<i class="${f[1]}" style="left:${x(o[f[0]])}%" title="${f[2]} ${fmt3(o[f[0]])}"></i>`).join("")}</span>` +
+        F.map((f) => `<span class="n${o[f[0]] != null && +o[f[0]].toFixed(3) === best ? " best" : ""}"><span>${f[2]} </span>${fmt3(o[f[0]])}</span>`).join("") + `</div>`; }).join("") + `</div>`;
+}
+
+function monthChart() {
+  const M = D.metrics.by_month || [], box = $("months");
+  if (!M.length) { box.innerHTML = `<p class="small">No months scored yet.</p>`; return; }
+  const W = Math.max(280, box.clientWidth || 600), H = 270, L = 44, R = 18, T = 14, B = 34;
+  const vals = M.flatMap((m) => [m.logloss, m.elo_logloss]);
+  const lo = Math.floor((Math.min(...vals) - .005) * 50) / 50, hi = Math.ceil((Math.max(...vals) + .005) * 50) / 50;
+  const x = (i) => L + 14 + (M.length === 1 ? (W - L - R - 28) / 2 : i * (W - L - R - 28) / (M.length - 1)), y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
+  const ticks = []; for (let v = lo; v <= hi + 1e-9; v += .02) ticks.push(v);
+  const path = (k) => M.map((m, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(m[k]).toFixed(1)).join("");
+  const mon = (s) => new Date(s + "-15T12:00:00Z").toLocaleDateString(undefined, { month: "short" });
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;max-width:100%" role="img" aria-label="Monthly log loss, model against Elo">
+    ${ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`).join("")}
+    ${M.map((m, i) => `<text x="${x(i)}" y="${H - 10}" text-anchor="middle">${mon(m.month)}</text>`).join("")}
+    <path d="${path("elo_logloss")}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 5"/>
+    <path d="${path("logloss")}" fill="none" stroke="var(--lean)" stroke-width="3.5" stroke-linejoin="round"/>
+    ${M.map((m, i) => `<circle cx="${x(i)}" cy="${y(m.logloss)}" r="5.5" fill="var(--lean)" stroke="var(--bg)" stroke-width="2"><title>${m.month}: model ${m.logloss.toFixed(3)}, Elo ${m.elo_logloss.toFixed(3)}, ${num(m.n)} matches</title></circle>`).join("")}
+  </svg><div class="key"><span><i class="me ln"></i>This model</span><span><i class="ln da"></i>Elo alone</span></div>`;
+}
+
+function calibChart() {
+  const C = D.metrics.calibration || [], box = $("calib");
+  if (!C.length) { box.innerHTML = `<p class="small">Not enough matches yet.</p>`; return; }
+  const S = Math.min(400, Math.max(270, box.clientWidth || 360)), P = 42, s = (v) => P + v * (S - P - 14), u = (v) => S - s(v), maxN = Math.max(...C.map((c) => c.n));
+  box.innerHTML = `<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" style="display:block;max-width:100%" role="img" aria-label="Predicted chance against actual win rate">
+    ${[0, .25, .5, .75, 1].map((v) => `<line x1="${s(v)}" x2="${s(v)}" y1="${u(0)}" y2="${u(1)}" stroke="var(--rule)"/><line y1="${u(v)}" y2="${u(v)}" x1="${s(0)}" x2="${s(1)}" stroke="var(--rule)"/><text x="${s(v)}" y="${S - 20}" text-anchor="${v === 1 ? "end" : "middle"}">${pct(v)}</text><text x="${P - 8}" y="${u(v) + 4}" text-anchor="end">${pct(v)}</text>`).join("")}
+    <line x1="${s(0)}" y1="${u(0)}" x2="${s(1)}" y2="${u(1)}" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 5"/>
+    ${C.map((c) => `<circle cx="${s(c.pred)}" cy="${u(c.actual)}" r="${(3.5 + 7 * Math.sqrt(c.n / maxN)).toFixed(1)}" fill="var(--lean)" stroke="var(--bg)" stroke-width="2"><title>Predicted ${pct(c.pred)}, won ${pct(c.actual)} of ${num(c.n)}</title></circle>`).join("")}
+  </svg><p class="small">Across: chance the model gave. Up: how often the team won.</p>`;
+}
+
+function grades() {
+  const G = D.grades || {}, day = (s) => dfmt(Date.parse(s.replace("Z", ":00Z")) / 1000, { month: "short", day: "numeric" });
+  $("gtab").innerHTML = ["A", "B", "C"].map((g) => { const s = G[g]; return `<div><h3>${gradeBars(g)} Grade ${g}, ${GRADES[g][0]}</h3><p>${GRADES[g][1]}</p><p class="small">${s ? `${num(s.n)} graded live. Favourite won ${pct(s.fav)}, log loss ${fmt3(s.ll)}.` : "None graded live yet."}</p></div>`; }).join("");
+  $("gnote").textContent = G.from ? `Graded on the last number published before each match, ${day(G.from)} to ${day(G.to)}. Lopsided matches are easier to call and fall in every grade, so small gaps between grades are mostly luck. The rules for grade C were tightened on Dec 24; earlier matches keep the grade they had.` : "";
+}
+
+// ---------------------------------------------------------------- teams and model
+function teams() {
+  const T = D.teams || [];
+  if (!T.length) { $("teams").innerHTML = `<tbody><tr><td>No rated teams yet.</td></tr></tbody>`; return; }
+  const hi = T[0].elo, lo = 1500 < T[T.length - 1].elo ? 1500 : T[T.length - 1].elo - 50;
+  $("teams").innerHTML = `<thead><tr><th></th><th>Team</th><th class="eb">Elo, from ${lo}</th><th class="n">Elo</th><th class="n">Trend</th><th class="n">Last 5</th></tr></thead><tbody>` +
+    T.map((t, i) => `<tr><td>${i + 1}</td><td class="nm">${esc(t.team)}</td><td class="eb"><div><i style="width:${((t.elo - lo) / (hi - lo) * 100).toFixed(1)}%"></i></div></td><td class="n"><b>${t.elo}</b></td>
+      <td class="n">${t.mom > 0 ? "+" + t.mom : t.mom < 0 ? "−" + -t.mom : "0"}</td><td class="n"><span class="f5" role="img" aria-label="Last five, oldest first: ${esc([...t.form].join(" "))}">${[...t.form].map((c) => `<i class="${c === "W" ? "w" : ""}">${c}</i>`).join("")}</span></td></tr>`).join("") + `</tbody>`;
+}
+function model() {
+  const s = D.status, mg = s.merged || { matches: s.matches, with_players: s.with_players }, m = D.meta;
+  const kv = [["Matches on file", num(mg.matches)], ["With player stats", num(mg.with_players)], ["Listed on HLTV", num(s.matches)], ...(mg.bo3_only ? [["Only on bo3.gg", num(mg.bo3_only)]] : []),
+    ["Used to train this version", num(m.rows)], ["Newest result in training", dfmt(m.data_until, { month: "short", day: "numeric" })], ["Last trained", dfmt(m.trained_at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })], ["Version", esc(m.version)]];
+  $("data").innerHTML = kv.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+  const L = (D.changelog || []).slice().reverse();
+  $("log").innerHTML = L.length ? L.map((e) => {
+    const d = `<span class="d">${dfmt(e.at, { month: "short", day: "numeric" })}</span>`;
+    if (e.champion_logloss == null || e.best_logloss == null || !e.tried) {   // a model release, not a weekly challenger round
+      const note = String(e.note || "").replace(/^v[\d.]+:\s*/, ""), i = note.indexOf(". "), one = i > 0 ? note.slice(0, i + 1) : note;
+      const rest = i > 0 ? note.slice(i + 2) : "", j = rest.search(/\.(\s|$)/), two = j > 0 && j < 260 ? rest.slice(0, j + 1) : "";
+      return `<li>${d}<div><b>Version ${esc(e.version)}</b><p>${esc(cap(one.length > 220 ? one.slice(0, 217) + "…" : one))}${two && one.length < 90 ? " " + esc(two) : ""}</p></div></li>`;
+    }
+    return `<li class="q">${d}<div><b>${e.promoted ? "Weekly test: switched settings" : "Weekly test: kept the current settings"}</b><p class="small">${e.promoted ? esc(cap(String(e.note).replace("promoted: ", ""))) + ". " : ""}The best of ${e.tried} alternatives scored ${e.best_logloss.toFixed(4)} against ${e.champion_logloss.toFixed(4)} on ${num(e.eval_n)} matches.</p></div></li>`;
+  }).join("") : `<li>No changes yet. The first weekly test runs Monday.</li>`;
+}
+
+// ---------------------------------------------------------------- pages (by #hash) and theme
+const VIEWS = ["matches", "record", "teams", "model"];
+function show(first) {
+  const h = location.hash.slice(1), v = h === "grades" ? "record" : VIEWS.includes(h) ? h : "matches";
+  document.querySelectorAll("[data-view]").forEach((s) => { s.hidden = s.dataset.view !== v; });
+  document.querySelectorAll("#tabs a").forEach((a) => { a.getAttribute("href") === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+  $("top").hidden = v !== "matches";
+  if (v === "record") { monthChart(); calibChart(); }
+  if (h === "grades") $("grades").scrollIntoView(); else if (!first) scrollTo(0, 0);
+}
+addEventListener("hashchange", () => show(false));
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!document.querySelector('[data-view="record"]').hidden) { monthChart(); calibChart(); } }, 150); });
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+const themeLabel = () => { $("theme").textContent = isDark() ? "Light" : "Dark"; $("theme").setAttribute("aria-label", `Switch to ${isDark() ? "light" : "dark"} colours`); };
+$("theme").onclick = () => { const t = isDark() ? "light" : "dark"; document.documentElement.dataset.theme = t; store.set("cl-theme", t); themeLabel(); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeLabel);
+
+$("upd").textContent = "Updated " + dfmt(D.built, { weekday: "short", hour: "numeric", minute: "2-digit" });
+$("foot").innerHTML = `<span>Results from HLTV.org and bo3.gg, with extra results from Liquipedia (CC BY-SA 3.0).</span><span>Chances are estimates, not betting advice.</span>`;
+themeLabel(); top1(); controls(); slate(); record(); grades(); teams(); model(); show(true);
+setTimeout(() => $("slate").classList.remove("intro"), 900);   // the bars grow in once, not on every filter
+setInterval(tick, 30000);
+async function pollLive() {
+  try {
+    const res = await fetch("live.json?" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return;
+    const m = (await res.json()).m || {};
+    if (JSON.stringify(m) === JSON.stringify(LIVE)) return;
+    LIVE = m;
+    D.predictions = ALLP.filter((r) => !(LIVE[r.match_id] && LIVE[r.match_id].st === "done"));
+    top1(); controls(); slate();
+  } catch (e) {}   // opened as a local file, or offline: planned times only
+}
+pollLive(); setInterval(pollLive, 60000);
+</script>
